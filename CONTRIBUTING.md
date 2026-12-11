@@ -6,9 +6,10 @@ Thanks for helping Nigerians stop overpaying for data. Contributions of every si
 
 | You want to… | Do this |
 | --- | --- |
-| Report a wrong or old price | Open a [price update](../../issues/new?template=price_update.yml) issue. Include where you saw the price (USSD menu, app, network website) and the date. |
-| Report a bug | Open a [bug report](../../issues/new?template=bug_report.yml) with your phone or browser and the steps to reproduce. |
-| Suggest an idea | Open a [feature request](../../issues/new?template=feature_request.yml). Say what problem it solves for someone buying data. |
+| Check prices against your network | Pick any plan in the pinned issue [Help keep prices current](https://github.com/PrinceJoseph-software/datasabi/issues/4) and comment "confirmed" or "changed". |
+| Report a wrong or old price | Open a [price update](https://github.com/PrinceJoseph-software/datasabi/issues/new?template=price_update.yml) issue. Include where you saw the price (USSD menu, app, network website) and the date. |
+| Report a bug | Open a [bug report](https://github.com/PrinceJoseph-software/datasabi/issues/new?template=bug_report.yml) with your phone or browser and the steps to reproduce. |
+| Suggest an idea | Open a [feature request](https://github.com/PrinceJoseph-software/datasabi/issues/new?template=feature_request.yml). Say what problem it solves for someone buying data. |
 | Fix something yourself | Read on, then open a pull request. |
 
 ## Ground rules
@@ -26,8 +27,8 @@ DataSabi stays **small, fast and private**. Before you build something, check it
 You need [Node.js](https://nodejs.org) 20 or newer.
 
 ```bash
-git clone https://github.com/PrinceJoseph-software/Dataer.git
-cd Dataer
+git clone https://github.com/PrinceJoseph-software/datasabi.git
+cd datasabi
 npm ci
 npx playwright install chromium   # once, for the browser tests
 npm start                         # http://localhost:3000

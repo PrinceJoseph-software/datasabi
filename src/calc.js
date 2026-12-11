@@ -1,4 +1,4 @@
-// Pure calculation functions for Dataer.
+// Pure calculation functions for DataSabi.
 // No DOM access here, so everything can be unit-tested with `node --test`.
 
 export const MB_PER_GB = 1024;
