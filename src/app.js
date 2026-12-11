@@ -8,6 +8,7 @@ import {
 } from './state.js';
 import { toCSV } from './export.js';
 import { startTour, tourSeen, markTourSeen } from './tour.js';
+import './page.js'; // header glass-on-scroll
 import { NETWORKS, NETWORK_IDS, TARIFFS, LAST_CHECKED, OUT_OF_BUNDLE_NAIRA_PER_MB, catalogueFor, networkById } from './plans.js';
 
 const $ = (id) => document.getElementById(id);
@@ -858,9 +859,4 @@ if (!playSplash()) {
 }
 setTimeout(offerTour, 1800);
 
-// Header turns into a floating glass bar once the page scrolls.
-const topbar = document.querySelector('.topbar');
-let scrolledTick = false;
-const syncTopbar = () => { scrolledTick = false; topbar.classList.toggle('is-scrolled', window.scrollY > 8); };
-window.addEventListener('scroll', () => { if (!scrolledTick) { scrolledTick = true; requestAnimationFrame(syncTopbar); } }, { passive: true });
-syncTopbar();
+

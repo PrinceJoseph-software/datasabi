@@ -1,8 +1,8 @@
 /* DataSabi service worker: works offline, stays fresh online. */
-const VERSION = 'datasabi-v6';
+const VERSION = 'datasabi-v7';
 const SHELL = [
   './', 'index.html', 'privacy.html', 'manifest.webmanifest',
-  'src/styles.css', 'src/app.js', 'src/calc.js', 'src/format.js', 'src/state.js', 'src/export.js', 'src/plans.js', 'src/tour.js', 'src/analytics.js',
+  'src/styles.css', 'src/app.js', 'src/calc.js', 'src/format.js', 'src/state.js', 'src/export.js', 'src/plans.js', 'src/tour.js', 'src/analytics.js', 'src/page.js',
   'assets/logo.svg', 'assets/icons/icon-192.png', 'assets/icons/icon-512.png',
   'assets/fonts/plus-jakarta-sans-latin.woff2', 'assets/fonts/plus-jakarta-sans-latin-ext.woff2',
   'assets/networks/mtn.webp', 'assets/networks/airtel.webp', 'assets/networks/glo.webp', 'assets/networks/t2.webp',
