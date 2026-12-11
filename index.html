@@ -53,10 +53,6 @@
           <svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="M7.8 7.8a2.3 2.3 0 1 1 3.1 2.2c-.6.3-.9.8-.9 1.4v.4M10 14.2v.1"/></svg>
           <span>How it works</span>
         </button>
-        <button id="export" class="pill pill-ghost" type="button" disabled>
-          <svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v10m0 0-4-4m4 4 4-4M4 15v2h12v-2"/></svg>
-          <span>Export</span>
-        </button>
         <button id="share" class="pill pill-night" type="button" disabled>
           <svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M8.5 11.5a3.5 3.5 0 0 0 5 0l3-3a3.5 3.5 0 0 0-5-5l-1 1M11.5 8.5a3.5 3.5 0 0 0-5 0l-3 3a3.5 3.5 0 0 0 5 5l1-1"/></svg>
           <span>Share</span>
@@ -156,11 +152,17 @@
             <h2 id="results-title" tabindex="-1">Every plan, best value first</h2>
             <p id="mode-note" class="hint"></p>
           </div>
-          <button id="clear" class="pill pill-danger" type="button" hidden>Remove my bundles</button>
+          <div class="results-actions">
+            <button id="clear" class="pill pill-danger" type="button" hidden>Remove my bundles</button>
+            <button id="export" class="pill pill-ghost pill-sm" type="button" disabled>
+              <svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v10m0 0-4-4m4 4 4-4M4 15v2h12v-2"/></svg>
+              <span>CSV</span>
+            </button>
+          </div>
         </div>
         <ol id="results" class="results" aria-label="Ranked plans"></ol>
         <div id="empty" class="empty" hidden>
-          <svg class="empty-art" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 6Q21 18 34 20Q21 22 20 34Q19 22 6 20Q19 18 20 6Z"/></svg>
+          <svg class="empty-art ast" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 9.5v21M10.9 14.75l18.2 10.5M10.9 25.25l18.2-10.5"/></svg>
           <h3>Nothing to compare yet</h3>
           <p>Switch on at least one network, or add a bundle of your own.</p>
           <button id="all-networks" class="pill pill-night" type="button">Show all networks</button>

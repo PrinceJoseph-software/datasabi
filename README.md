@@ -1,5 +1,7 @@
 # DataSabi
 
+[![CI](https://github.com/PrinceJoseph-software/Dataer/actions/workflows/ci.yml/badge.svg)](https://github.com/PrinceJoseph-software/Dataer/actions/workflows/ci.yml) [![Live site](https://img.shields.io/badge/live-datasabi--iota.vercel.app-111113)](https://datasabi-iota.vercel.app) [![License: MIT](https://img.shields.io/badge/license-MIT-111113)](LICENSE)
+
 **Which Nigerian data plan is really cheapest for you?**
 
 DataSabi (formerly Dataer) compares mobile data plans by what you really pay: per GB, per day, and for a whole month of *your* usage. The biggest bundle isn't always the cheapest one. Sometimes the data expires before you can use it. Sometimes a "cheap" bundle runs out in four days and you end up buying it eight times.
@@ -90,7 +92,7 @@ The calculation logic is kept separate from the UI on purpose, so every number t
 
 ## Running locally
 
-No build step and no dependencies. You need [Node.js](https://nodejs.org) 20 or newer only for the tests and the local server.
+No build step and no runtime dependencies. You need [Node.js](https://nodejs.org) 20 or newer only for the tests and the local server.
 
 ```bash
 git clone https://github.com/PrinceJoseph-software/Dataer.git
@@ -101,7 +103,10 @@ npm start
 # or: python3 -m http.server
 
 # Run the tests
-npm test
+npm ci
+npm test                          # unit tests
+npx playwright install chromium   # once
+npm run test:e2e                  # browser, accessibility and offline tests
 ```
 
 ## Deploying
@@ -124,12 +129,12 @@ DataSabi is a Progressive Web App. After one visit it works with no data connect
 
 ## Contributing
 
-Issues and pull requests are welcome. Ideas that fit the tool:
+Issues and pull requests are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md); the most helpful thing is a [price update](../../issues/new?template=price_update.yml) when a plan changes. Ideas that fit the tool:
 
 - Keeping the built-in plan prices up to date (edit `src/plans.js` and `LAST_CHECKED`)
 - Support for bundles with bonus or night-time data
 
-Please keep it small, fast and free of tracking.
+Please keep it small, fast and private. Security issues: see [SECURITY.md](SECURITY.md). Planning to launch publicly? See [docs/LAUNCH_CHECKLIST.md](docs/LAUNCH_CHECKLIST.md).
 
 ## About ByteDrop
 

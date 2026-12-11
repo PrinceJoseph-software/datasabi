@@ -401,3 +401,16 @@ test('landing sections: steps, FAQ and call to action', async () => {
   await page.click('.cta a[href="#use-section"]');
   assert.match(page.url(), /#use-section$/);
 });
+
+test('header: no download button; becomes a floating glass bar on scroll', async () => {
+  assert.equal(await page.locator('.topbar #export').count(), 0, 'CSV export lives with the results, not the header');
+  assert.equal(await page.locator('.results-actions #export').count(), 1);
+  assert.equal(await page.getAttribute('.topbar', 'class'), 'topbar');
+  await page.evaluate(() => scrollTo(0, 600));
+  await page.waitForFunction(() => document.querySelector('.topbar').classList.contains('is-scrolled'));
+  const css = await page.evaluate(() => { const s = getComputedStyle(document.querySelector('.topbar-inner')); return { radius: s.borderTopLeftRadius, blur: s.backdropFilter || s.webkitBackdropFilter }; });
+  assert.equal(css.radius, '22px');
+  assert.match(css.blur, /blur/);
+  await page.evaluate(() => scrollTo(0, 0));
+  await page.waitForFunction(() => !document.querySelector('.topbar').classList.contains('is-scrolled'));
+});

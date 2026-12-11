@@ -857,3 +857,10 @@ if (!playSplash()) {
   setTimeout(ready, 600);
 }
 setTimeout(offerTour, 1800);
+
+// Header turns into a floating glass bar once the page scrolls.
+const topbar = document.querySelector('.topbar');
+let scrolledTick = false;
+const syncTopbar = () => { scrolledTick = false; topbar.classList.toggle('is-scrolled', window.scrollY > 8); };
+window.addEventListener('scroll', () => { if (!scrolledTick) { scrolledTick = true; requestAnimationFrame(syncTopbar); } }, { passive: true });
+syncTopbar();

@@ -1,0 +1,30 @@
+name: Price update
+description: A plan's price, size or validity is wrong or out of date.
+title: "Price: "
+labels: [prices]
+body:
+  - type: dropdown
+    id: network
+    attributes:
+      label: Network
+      options: [MTN, Airtel, Glo, T2 (9mobile)]
+    validations: { required: true }
+  - type: input
+    id: plan
+    attributes:
+      label: Plan
+      description: As shown in DataSabi, or the new plan's name.
+      placeholder: Monthly 20GB
+    validations: { required: true }
+  - type: input
+    id: correct
+    attributes:
+      label: Correct price, size and validity
+      placeholder: ₦7,500 for 20GB, 30 days
+    validations: { required: true }
+  - type: input
+    id: source
+    attributes:
+      label: Where you saw it, and when
+      description: For example *312# on 10 Dec 2026, or a link to the network's page. Please don't include your phone number.
+    validations: { required: true }

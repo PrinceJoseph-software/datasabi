@@ -1,5 +1,5 @@
 /* DataSabi service worker: works offline, stays fresh online. */
-const VERSION = 'datasabi-v5';
+const VERSION = 'datasabi-v6';
 const SHELL = [
   './', 'index.html', 'privacy.html', 'manifest.webmanifest',
   'src/styles.css', 'src/app.js', 'src/calc.js', 'src/format.js', 'src/state.js', 'src/export.js', 'src/plans.js', 'src/tour.js', 'src/analytics.js',

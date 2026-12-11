@@ -1,0 +1,22 @@
+name: Feature request
+description: Suggest an idea for DataSabi.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+      description: Who is it for, and what do they do today?
+    validations: { required: true }
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+    validations: { required: true }
+  - type: checkboxes
+    id: promises
+    attributes:
+      label: DataSabi's promises
+      options:
+        - label: This works without accounts, cookies or ads, and keeps the user's data on their device.
+          required: true

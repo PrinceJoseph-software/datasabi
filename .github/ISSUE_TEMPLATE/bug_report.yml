@@ -1,0 +1,30 @@
+name: Bug report
+description: Something doesn't work or shows the wrong result.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: And what did you expect instead?
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Pick 2 GB a day
+        2. Switch off Glo
+        3. …
+    validations: { required: true }
+  - type: input
+    id: device
+    attributes:
+      label: Phone or computer, and browser
+      placeholder: Tecno Spark 20, Chrome 131
+    validations: { required: true }
+  - type: dropdown
+    id: installed
+    attributes:
+      label: Were you using the installed app?
+      options: ["No, in the browser", "Yes, installed", "Not sure"]

@@ -1,20 +1,39 @@
 {
-  "name": "dataer",
-  "version": "2.0.0",
-  "description": "Compare mobile data bundles by what you really pay per GB, per day, and for a month of your own usage.",
+  "name": "datasabi",
+  "version": "3.0.0",
+  "description": "Find the Nigerian data plan (MTN, Airtel, Glo, T2) that's really cheapest for how you use data. Static, private, works offline.",
+  "keywords": [
+    "nigeria",
+    "data-plans",
+    "mtn",
+    "airtel",
+    "glo",
+    "pwa",
+    "calculator"
+  ],
+  "homepage": "https://datasabi-iota.vercel.app",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/PrinceJoseph-software/Dataer.git"
+  },
+  "bugs": {
+    "url": "https://github.com/PrinceJoseph-software/Dataer/issues"
+  },
+  "author": "Prince Joseph",
+  "license": "MIT",
   "type": "module",
   "private": true,
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "start": "node scripts/serve.js",
     "test": "node --test",
     "test:e2e": "node --test e2e/app.e2e.js",
     "test:all": "npm test && npm run test:e2e"
   },
-  "engines": {
-    "node": ">=20"
-  },
-  "license": "MIT",
   "devDependencies": {
-    "axe-core": "^4.14.1"
+    "axe-core": "^4.14.1",
+    "playwright": "1.63.0"
   }
 }
