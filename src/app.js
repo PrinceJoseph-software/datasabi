@@ -765,5 +765,44 @@ onUseChange();
 checkShareLink();
 // Reveal once fonts are in, so text doesn't reflow mid-animation.
 const ready = () => document.body.classList.add('is-ready');
-(document.fonts?.ready ?? Promise.resolve()).then(() => requestAnimationFrame(ready));
-setTimeout(ready, 600);
+
+/**
+ * Startup: an asterisk spins in at the centre, then flies into the logo while
+ * the page reveals behind it. Once per session; skipped for reduced motion.
+ */
+function playSplash() {
+  const splash = $('splash');
+  if (!splash) return false;
+  let seen = false;
+  try { seen = sessionStorage.getItem('datasabi:splash') === '1'; sessionStorage.setItem('datasabi:splash', '1'); } catch { /* private mode */ }
+  if (seen || !motionOK() || !splash.animate) { splash.remove(); return false; }
+  const ast = splash.querySelector('.splash-ast');
+  const mark = document.querySelector('.brand-mark');
+  document.body.classList.add('splashing');
+  const spin = ast.animate(
+    [{ transform: 'rotate(-150deg) scale(0.2)', opacity: 0 }, { transform: 'rotate(0deg) scale(1)', opacity: 1 }],
+    { duration: 650, easing: 'cubic-bezier(0.2, 0.9, 0.25, 1.1)', fill: 'forwards' });
+  spin.finished.then(() => {
+    const from = ast.getBoundingClientRect();
+    const to = mark.getBoundingClientRect();
+    const dx = to.left + to.width / 2 - (from.left + from.width / 2);
+    const dy = to.top + to.height / 2 - (from.top + from.height / 2);
+    const k = to.width / from.width;
+    ready();
+    splash.animate([{ backgroundColor: getComputedStyle(splash).backgroundColor }, { backgroundColor: 'transparent' }],
+      { duration: 700, easing: 'ease', fill: 'forwards' });
+    const fly = ast.animate(
+      [{ transform: 'translate(0, 0) rotate(0deg) scale(1)', color: getComputedStyle(splash).color, offset: 0 },
+        { color: getComputedStyle(splash).color, offset: 0.75 },
+        { transform: `translate(${dx}px, ${dy}px) rotate(120deg) scale(${k})`, color: '#FFFFFF', offset: 1 }],
+      { duration: 750, easing: 'cubic-bezier(0.65, 0, 0.35, 1)', fill: 'forwards' });
+    setTimeout(() => document.body.classList.remove('splashing'), 480);
+    fly.finished.then(() => splash.remove());
+  });
+  return true;
+}
+
+if (!playSplash()) {
+  (document.fonts?.ready ?? Promise.resolve()).then(() => requestAnimationFrame(ready));
+  setTimeout(ready, 600);
+}

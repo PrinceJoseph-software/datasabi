@@ -11,7 +11,7 @@ export const NETWORKS = Object.freeze([
   { id: 'MTN', name: 'MTN', note: '', mark: '#F2B705', markOnLight: '#B98A00' },
   { id: 'Airtel', name: 'Airtel', note: '', mark: '#FF3B3B', markOnLight: '#D61F1F' },
   { id: 'Glo', name: 'Glo', note: '', mark: '#5BC253', markOnLight: '#2F8A2A' },
-  { id: 'T2', name: 'T2', note: 'formerly 9mobile', mark: '#2EC4B6', markOnLight: '#0F7A6E' },
+  { id: 'T2', name: 'T2', note: 'formerly 9mobile', mark: '#FF5A05', markOnLight: '#C2410C' },
 ]);
 
 export const NETWORK_IDS = NETWORKS.map((n) => n.id);
