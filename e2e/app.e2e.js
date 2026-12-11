@@ -404,6 +404,8 @@ test('landing sections: steps, FAQ and call to action', async () => {
 
 test('header: no download button; becomes a floating glass bar on scroll', async () => {
   assert.equal(await page.locator('.topbar #export').count(), 0, 'CSV export lives with the results, not the header');
+  assert.equal(await page.locator('.topbar #install').count(), 0, 'install is offered in the page, not the header');
+  assert.equal(await page.locator('.topnav button').count(), 3, 'header keeps three actions');
   assert.equal(await page.locator('.results-actions #export').count(), 1);
   assert.equal(await page.getAttribute('.topbar', 'class'), 'topbar');
   await page.evaluate(() => scrollTo(0, 600));
@@ -413,4 +415,19 @@ test('header: no download button; becomes a floating glass bar on scroll', async
   assert.match(css.blur, /blur/);
   await page.evaluate(() => scrollTo(0, 0));
   await page.waitForFunction(() => !document.querySelector('.topbar').classList.contains('is-scrolled'));
+});
+
+test('privacy page header lines up with the text and fits small phones', async () => {
+  for (const width of [1280, 390, 320]) {
+    await page.setViewportSize({ width, height: 700 });
+    await page.goto(base + 'privacy.html');
+    const r = await page.evaluate(() => {
+      const g = (q) => document.querySelector(q).getBoundingClientRect();
+      return { logo: g('.brand').left, text: g('.doc h1').left, btn: g('.pill-back').right, edge: g('.doc .summary').right, overflow: document.documentElement.scrollWidth - innerWidth, text2: document.querySelector('.pill-back').scrollWidth <= document.querySelector('.pill-back').clientWidth };
+    });
+    assert.ok(Math.abs(r.logo - r.text) <= 2, `${width}px: logo aligned with text`);
+    assert.ok(Math.abs(r.btn - r.edge) <= 2, `${width}px: back button aligned with the text column`);
+    assert.equal(r.overflow, 0, `${width}px: no sideways scroll`);
+    assert.ok(r.text2, `${width}px: button label not clipped`);
+  }
 });

@@ -584,3 +584,19 @@ body.touring { overflow-anchor: none; }
 }
 [id] { scroll-margin-top: 88px; }
 .tour-count .ast { width: 14px; height: 14px; vertical-align: 0; }
+
+/* ---------- simple pages (privacy) ---------- */
+.pill { text-decoration: none; }
+.doc-page .topbar-inner { max-width: 720px; padding-left: var(--s6); padding-right: var(--s6); }
+.doc-page .topbar.is-scrolled .topbar-inner { max-width: 736px; padding: var(--s2) var(--s2) var(--s2) var(--s4); }
+@media (max-width: 640px) { .doc-page .topbar-inner { padding-left: var(--s4); padding-right: var(--s4); } }
+.pill-back { padding: 0 var(--s4) 0 var(--s3); }
+@media (max-width: 640px) {
+  .topnav .pill.pill-back { width: auto; padding: 0 var(--s4) 0 var(--s3); }
+  .topnav .pill.pill-back span { display: inline; }
+}
+@media (max-width: 380px) {
+  .doc-page .brand-name { display: inline; }
+  .topnav .pill.pill-back span { display: none; }
+  .topnav .pill.pill-back { width: 44px; padding: 0; }
+}
