@@ -31,7 +31,7 @@ From now on every change goes through a pull request: `git switch -c my-change`,
 
 - [x] Private vulnerability reporting, Dependabot security updates, secret scanning with push protection.
 - [ ] Settings → Actions → General → Workflow permissions: **Read repository contents** (couldn't be checked from here).
-- [ ] Merge or close the three open Dependabot pull requests (#1–#3) once their checks are green.
+- [ ] Merge the three Dependabot pull requests (#1–#3): all are green and only touch CI and dev tools.
 
 ## 5. Vercel
 
@@ -48,7 +48,7 @@ From now on every change goes through a pull request: `git switch -c my-change`,
 ## 7. Launch
 
 - [x] Release [v3.0.0](https://github.com/PrinceJoseph-software/datasabi/releases/tag/v3.0.0).
-- [ ] Attach `docs/demo/datasabi-promo.mp4` to the v3.0.0 release (Edit release → drag the file in).
+- [x] The v3.0.0 release links to the promo video.
 - [x] Issue [#4 Help keep prices current](https://github.com/PrinceJoseph-software/datasabi/issues/4) opened, labelled `prices`, `help wanted` and `good first issue`.
 - [ ] **Pin issue #4**: open it, then choose **Pin issue** in the right sidebar.
 - [ ] Share the live link (the preview card is ready) and the promo.
