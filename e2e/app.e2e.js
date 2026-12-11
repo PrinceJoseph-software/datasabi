@@ -69,10 +69,11 @@ test('first visit: every network ranked at 1 GB a day', async () => {
   assert.match(await page.textContent('#sum-count'), /17/);
 });
 
-test('network marks are asterisks, not dots', async () => {
-  const d = await page.getAttribute('#networks .net .mark path', 'd');
-  assert.match(d, /^M7 1\.6v10\.8/);
+test('networks show their logos, and the logos load', async () => {
   assert.equal(await page.locator('#networks .net').count(), 4);
+  const logos = await page.$$eval('#networks .net .logo img', (imgs) => imgs.map((i) => ({ src: i.getAttribute('src'), ok: i.complete && i.naturalWidth > 0, alt: i.alt })));
+  assert.deepEqual(logos.map((l) => l.src), ['mtn', 'airtel', 'glo', 't2'].map((n) => `assets/networks/${n}.webp`));
+  for (const l of logos) { assert.ok(l.ok, `${l.src} loaded`); assert.equal(l.alt, '', 'decorative: the name is next to it'); }
 });
 
 test('networks: switching one off removes its plans; none shows guidance', async () => {
@@ -245,7 +246,7 @@ test('help and tariff dialogs open and close', async () => {
 test('names are shown as text, never run as HTML', async () => {
   await addBundle({ name: '<img src=x onerror="window.hacked=1">', price: 10, size: 1, days: 1 });
   assert.equal(await page.evaluate(() => window.hacked), undefined);
-  assert.equal(await page.locator('#results img').count(), 0);
+  assert.equal(await page.locator('#results img:not(.logo img)').count(), 0);
   assert.ok((await names()).some((n) => n.includes('<img')));
 });
 

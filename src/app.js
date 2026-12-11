@@ -73,8 +73,20 @@ const ICONS = {
 };
 function icon(name) { return svg('0 0 20 20', 'icon', ICONS[name]); }
 
-/** The network mark: a six-armed asterisk in the network's colour. */
+const LOGOS = { MTN: 'mtn', Airtel: 'airtel', Glo: 'glo', T2: 't2' };
+
+/** The network's logo, or an iris asterisk for your own bundles. */
 function mark(networkId) {
+  if (LOGOS[networkId]) {
+    const wrap = el('span', 'logo');
+    const img = document.createElement('img');
+    img.src = `assets/networks/${LOGOS[networkId]}.webp`;
+    img.alt = '';
+    img.width = 22; img.height = 22;
+    img.decoding = 'async';
+    wrap.append(img);
+    return wrap;
+  }
   const m = svg('0 0 14 14', 'mark', ['M7 1.6v10.8M2.3 4.3l9.4 5.4M2.3 9.7l9.4-5.4']);
   const n = networkById(networkId);
   m.style.setProperty('--mark', n ? n.mark : '#A58BFF');

@@ -6,7 +6,7 @@ DataSabi (formerly Dataer) compares mobile data plans by what you really pay: pe
 
 Free, no sign-up, and it runs entirely in your browser.
 
-Built in public as **ByteDrop Episode 1**.
+Built in public as **ByteDrop Episode 1**. Watch the [75-second demo](docs/demo/datasabi-demo.mp4) (captions: [SRT](docs/demo/datasabi-demo.srt)).
 
 <p align="center">
   <img src="docs/screenshot.png" alt="DataSabi ranking Nigerian data plans by 30-day cost" width="360">
@@ -75,7 +75,7 @@ src/format.js       Number, money and size formatting
 src/export.js       CSV export
 src/app.js          UI: rendering, motion, forms and dialogs
 src/styles.css      Styles
-assets/             Logo and self-hosted Plus Jakarta Sans font (OFL)
+assets/             Logo, network logos and self-hosted Plus Jakarta Sans font (OFL)
 tests/              Unit tests (npm test)
 e2e/                Browser tests (npm run test:e2e)
 scripts/serve.js    Small local server
@@ -121,6 +121,10 @@ Please keep it small, fast and free of tracking.
 ## About ByteDrop
 
 ByteDrop is a build-in-public series: people pitch a small tool they wish existed, and one gets built and shipped within 48 hours, free and open source. Follow along on [LinkedIn](https://www.linkedin.com/in/nyobah-joseph-prince-462716311) and [X](https://x.com/PrinceJosephDev).
+
+## Trademarks
+
+MTN, Airtel, Glo and T2 (formerly 9mobile) names and logos belong to their owners. They are used only to identify each network's plans. DataSabi is independent and not affiliated with any network.
 
 ## License
 

@@ -121,7 +121,12 @@ a { color: var(--iris-text); text-underline-offset: 3px; }
 .icon { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .num { font-variant-numeric: tabular-nums; }
 
-/* Network mark: an asterisk in the network's colour */
+/* Network logos (and an asterisk for your own bundles) */
+.logo { display: inline-block; width: 22px; height: 22px; flex: none; border-radius: 7px; overflow: hidden; background: #FFFFFF; box-shadow: 0 0 0 1px rgba(17, 16, 22, 0.08); transition: transform 0.5s var(--spring), filter 0.3s, opacity 0.3s; vertical-align: middle; }
+.logo img { display: block; width: 100%; height: 100%; }
+.net[aria-pressed="false"] .logo { filter: grayscale(1); opacity: 0.55; transform: scale(0.88); }
+.peek .logo { margin-right: 8px; width: 18px; height: 18px; border-radius: 6px; }
+.bar-label .logo { width: 16px; height: 16px; border-radius: 5px; }
 .mark { display: inline-block; width: 14px; height: 14px; flex: none; color: var(--mark); transition: transform 0.5s var(--spring); }
 .mark path { stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; }
 .on-light .mark, .mark.on-light { color: var(--mark-light, var(--mark)); }
@@ -166,9 +171,15 @@ a { color: var(--iris-text); text-underline-offset: 3px; }
 .topbar { position: sticky; top: 0; z-index: 30; background: color-mix(in srgb, var(--ground) 82%, transparent); backdrop-filter: saturate(1.4) blur(14px); -webkit-backdrop-filter: saturate(1.4) blur(14px); }
 .topbar-inner { max-width: 1240px; margin: 0 auto; padding: var(--s3) var(--s6); display: flex; align-items: center; justify-content: space-between; gap: var(--s4); }
 .brand { display: inline-flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; border-radius: var(--r-sm); }
-.brand-mark { width: 36px; height: 36px; filter: drop-shadow(0 6px 10px rgba(17, 16, 22, 0.25)); }
-.brand-mark .bm-spark { transform-origin: 28px 17px; transition: transform 0.8s var(--spring); }
-.brand:hover .bm-spark { transform: rotate(90deg) scale(1.08); }
+.brand-mark { width: 36px; height: 36px; filter: drop-shadow(0 6px 12px rgba(17, 16, 22, 0.22)); }
+.bm-tile { fill: #111016; stroke: rgba(255, 255, 255, 0.14); }
+.bm-s { fill: none; stroke: #FFFFFF; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 0; }
+.bm-dot { fill: #8B6CFF; transform-box: fill-box; transform-origin: center; transition: transform 0.6s var(--spring); }
+.brand:hover .bm-dot { transform: translateY(-3px) scale(1.15); }
+.is-ready .bm-s { animation: bm-draw 1.1s cubic-bezier(0.65, 0, 0.35, 1) both; }
+.is-ready .bm-dot { animation: bm-drop 0.7s var(--spring) 0.85s both; }
+@keyframes bm-draw { from { stroke-dashoffset: 1; } }
+@keyframes bm-drop { from { transform: translateY(-14px) scale(0.2); opacity: 0; } }
 .brand-name { font-weight: 800; font-size: 1.25rem; letter-spacing: -0.035em; }
 .topnav { display: flex; gap: var(--s2); }
 
@@ -309,7 +320,9 @@ input[aria-invalid="true"] { border-color: var(--danger) !important; }
 /* ---------- workspace ---------- */
 
 .workspace { display: grid; gap: var(--s6); align-items: start; }
-@media (min-width: 1000px) { .workspace { grid-template-columns: minmax(0, 1fr) 400px; } .side-col { position: sticky; top: 84px; } }
+@media (min-width: 1000px) { .workspace { grid-template-columns: minmax(0, 1fr) 400px; } }
+/* Pin the chart and form only when the whole column fits on screen, so the Add button is never out of reach. */
+@media (min-width: 1000px) and (min-height: 900px) { .side-col { position: sticky; top: 84px; } }
 .side-col { display: grid; gap: var(--s5); }
 .results-col { display: grid; gap: var(--s4); min-width: 0; }
 .results-head { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--s3); }
