@@ -16,14 +16,19 @@
   <meta name="apple-mobile-web-app-title" content="DataSabi">
   <link rel="stylesheet" href="src/styles.css">
 </head>
-<body class="is-ready">
+<body class="is-ready doc-page">
   <header class="topbar">
     <div class="topbar-inner">
       <a class="brand" href="./" aria-label="DataSabi home">
         <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true"><rect class="bm-tile" x=".5" y=".5" width="39" height="39" rx="11"/><path class="bm-ast" d="M20 9.5v21M10.9 14.75l18.2 10.5M10.9 25.25l18.2-10.5"/></svg>
         <span class="brand-name">DataSabi</span>
       </a>
-      <nav class="topnav" aria-label="Main"><a class="pill pill-night" href="./">Back to DataSabi</a></nav>
+      <nav class="topnav" aria-label="Main">
+        <a class="pill pill-ghost pill-back" href="./">
+          <svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M16 10H4m0 0 5-5m-5 5 5 5"/></svg>
+          <span>Back to DataSabi</span>
+        </a>
+      </nav>
     </div>
   </header>
   <main class="doc">
@@ -75,5 +80,6 @@
     <p>If this policy changes, we will update this page and the date at the top. The full history is public on <a href="https://github.com/PrinceJoseph-software/Dataer/commits/main/privacy.html" rel="noopener noreferrer">GitHub</a>.</p>
   </main>
   <script type="module" src="src/analytics.js"></script>
+  <script type="module" src="src/page.js"></script>
 </body>
 </html>
