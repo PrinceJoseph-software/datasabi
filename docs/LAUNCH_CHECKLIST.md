@@ -17,7 +17,7 @@ Last reviewed: 11 December 2026.
 - [x] CI runs unit, browser, accessibility and offline tests on every push and pull request.
 - [x] About: description, website and topics.
 - [x] Renamed from `Dataer` to `datasabi`, with links updated in `README.md`, `CONTRIBUTING.md`, `privacy.html`, `package.json`, `index.html` and the issue template config.
-- [ ] Upload `assets/og.png` as the social preview (Settings → General → Social preview).
+- [x] Social preview set to `assets/og.png`.
 
 ## 3. Public, and `main` protected
 
@@ -30,13 +30,13 @@ From now on every change goes through a pull request: `git switch -c my-change`,
 ## 4. GitHub security features
 
 - [x] Private vulnerability reporting, Dependabot security updates, secret scanning with push protection.
-- [ ] Settings → Actions → General → Workflow permissions: **Read repository contents** (couldn't be checked from here).
+- [x] Actions workflow permissions: **Read repository contents**.
 - [ ] Merge the three Dependabot pull requests (#1–#3): all are green and only touch CI and dev tools.
 
 ## 5. Vercel
 
 - [ ] Production branch is `main`; preview deployments are on for pull requests.
-- [ ] Analytics is enabled for the project.
+- [x] Vercel Web Analytics enabled for the project.
 - [ ] Optional: a short custom domain (for example `datasabi.ng`). Update the canonical and `og:` links in `index.html` and `privacy.html` if you add one.
 
 ## 6. Content
@@ -50,5 +50,5 @@ From now on every change goes through a pull request: `git switch -c my-change`,
 - [x] Release [v3.0.0](https://github.com/PrinceJoseph-software/datasabi/releases/tag/v3.0.0).
 - [x] The v3.0.0 release links to the promo video.
 - [x] Issue [#4 Help keep prices current](https://github.com/PrinceJoseph-software/datasabi/issues/4) opened, labelled `prices`, `help wanted` and `good first issue`.
-- [ ] **Pin issue #4**: open it, then choose **Pin issue** in the right sidebar.
+- [x] Issue #4 pinned.
 - [ ] Share the live link (the preview card is ready) and the promo.
