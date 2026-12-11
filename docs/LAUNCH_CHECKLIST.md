@@ -1,64 +1,54 @@
-# Before making DataSabi public
+# Launch checklist
 
-Work through this once, top to bottom. Items marked **(done)** are already handled in the repository.
+DataSabi is public at <https://github.com/PrinceJoseph-software/datasabi> and live at <https://datasabi-iota.vercel.app>. This records what was set up for launch and what is still open.
+
+Last reviewed: 11 December 2026.
 
 ## 1. Privacy of your own details
 
-- [ ] **Commit email addresses become public.** Every commit shows its author's email, and the history so far uses two real addresses. Going forward, use your GitHub "noreply" address:
-  1. GitHub → Settings → Emails → tick **Keep my email addresses private**, and copy the `…@users.noreply.github.com` address shown there.
-  2. In this repo, run `git config user.email "<that noreply address>"`.
-  3. Add the noreply address to your Vercel account too (Vercel → Account Settings → Authentication / Emails), so Vercel still recognises your commits and deploys them.
-- [ ] Optional: rewrite the existing history to the noreply address before going public (ask for help; it needs a one-time force push while the repo is still private).
-- [x] No secrets, API keys or `.env` files in the code or history **(done: checked)**.
+- [x] Commits use the GitHub noreply address (`git config user.email "190034937+PrinceJoseph-software@users.noreply.github.com"`).
+- [ ] Vercel lists the noreply address as **Unverified**. GitHub noreply addresses can't receive mail, so the verification email never arrives. If Vercel stops deploying commits, link your GitHub login under Vercel → Account Settings → Authentication instead.
+- [x] No secrets, API keys or `.env` files in the code or history (checked).
+- Note: older commits still show the earlier addresses. Rewriting them now would need a force push to the protected `main`, so it is left as is.
 
-## 2. Make the repository look finished
+## 2. Repository
 
-- [x] README, CONTRIBUTING, Code of Conduct, Security policy, Changelog, issue and pull request templates **(done)**.
-- [x] CI runs unit, browser, accessibility and offline tests on every push and pull request **(done)**.
-- [ ] On the repo's main page, click the gear next to **About** and set:
-  - Description: `Find the Nigerian data plan (MTN, Airtel, Glo, T2) that's really cheapest for how you use data. Free, private, works offline.`
-  - Website: `https://datasabi-iota.vercel.app`
-  - Topics: `nigeria` `data-plans` `mtn` `airtel` `glo` `pwa` `calculator` `vanilla-js`
-- [ ] Rename the repository from `Dataer` to `datasabi` (Settings → General → Repository name). GitHub redirects the old URL, and Vercel follows the rename. Then update the links in `README.md`, `CONTRIBUTING.md`, `privacy.html`, `package.json` and `index.html`.
+- [x] README, CONTRIBUTING, Code of Conduct, Security policy, Changelog, issue and pull request templates.
+- [x] CI runs unit, browser, accessibility and offline tests on every push and pull request.
+- [x] About: description, website and topics.
+- [x] Renamed from `Dataer` to `datasabi`, with links updated in `README.md`, `CONTRIBUTING.md`, `privacy.html`, `package.json`, `index.html` and the issue template config.
 - [ ] Upload `assets/og.png` as the social preview (Settings → General → Social preview).
-- [ ] Optional: the repo is about 29 MB because of the promo video's history. That's fine. If you'd rather keep it lean, attach the video to a GitHub Release instead and link to it.
 
-## 3. Make it public
+## 3. Public, and `main` protected
 
-- [ ] Settings → General → Danger zone → **Change visibility** → Public.
+- [x] Visibility: public.
+- [x] Ruleset **Protect main** is active (imported from `.github/rulesets/protect-main.json`).
+- [x] Pull requests: squash merging only, head branches deleted automatically.
 
-## 4. Straight after, protect `main`
+From now on every change goes through a pull request: `git switch -c my-change`, push, open a PR, wait for the green **test** check, then merge.
 
-Branch protection on a free plan only works on public repositories, which is why it isn't on yet.
+## 4. GitHub security features
 
-- [ ] Settings → Rules → Rulesets → **New ruleset → Import a ruleset**, and choose `.github/rulesets/protect-main.json`. It:
-  - blocks force pushes and deleting `main`,
-  - requires a pull request for every change (no approvals needed, since you're the only maintainer),
-  - requires the **test** CI check to pass, on an up-to-date branch,
-  - keeps history linear.
-- [ ] Settings → General → Pull Requests: tick **Automatically delete head branches** and leave only **Allow squash merging**.
+- [x] Private vulnerability reporting, Dependabot security updates, secret scanning with push protection.
+- [ ] Settings → Actions → General → Workflow permissions: **Read repository contents** (couldn't be checked from here).
+- [ ] Merge or close the three open Dependabot pull requests (#1–#3) once their checks are green.
 
-From then on, every change goes through a pull request: `git switch -c my-change`, push, open a PR, wait for the green check, merge.
-
-## 5. Turn on GitHub's security features (free for public repos)
-
-- [ ] Settings → Code security: turn on **Private vulnerability reporting**, **Dependabot alerts**, **Dependabot security updates** and **Secret scanning with push protection**.
-- [ ] Settings → Actions → General → Workflow permissions: **Read repository contents** (the CI needs nothing more).
-
-## 6. Vercel
+## 5. Vercel
 
 - [ ] Production branch is `main`; preview deployments are on for pull requests.
 - [ ] Analytics is enabled for the project.
 - [ ] Optional: a short custom domain (for example `datasabi.ng`). Update the canonical and `og:` links in `index.html` and `privacy.html` if you add one.
 
-## 7. Content
+## 6. Content
 
-- [ ] Re-check every plan price and update `LAST_CHECKED` in `src/plans.js` on launch day, then bump `VERSION` in `sw.js`.
-- [ ] Network names and logos are used only to identify each network's plans, with a "not affiliated" notice in the footer and README. If a network asks you to remove its logo, swap it for its name.
-- [ ] Read the privacy policy once more; have it checked if you start collecting anything new.
+- [x] Prices checked and `LAST_CHECKED` set to 11 December 2026.
+- [ ] Re-check prices regularly (monthly is a good rhythm), then update `LAST_CHECKED` in `src/plans.js` and bump `VERSION` in `sw.js`.
+- [x] Network names and logos are used only to identify plans, with a "not affiliated" notice in the footer and README.
 
-## 8. Launch
+## 7. Launch
 
-- [ ] Create a release: Releases → Draft a new release → tag `v3.0.0`, paste the 3.0.0 section of `CHANGELOG.md`, attach the promo video.
-- [ ] Open and pin an issue: "Help keep prices current", linking the price update form.
+- [x] Release [v3.0.0](https://github.com/PrinceJoseph-software/datasabi/releases/tag/v3.0.0).
+- [ ] Attach `docs/demo/datasabi-promo.mp4` to the v3.0.0 release (Edit release → drag the file in).
+- [x] Issue [#4 Help keep prices current](https://github.com/PrinceJoseph-software/datasabi/issues/4) opened, labelled `prices`, `help wanted` and `good first issue`.
+- [ ] **Pin issue #4**: open it, then choose **Pin issue** in the right sidebar.
 - [ ] Share the live link (the preview card is ready) and the promo.

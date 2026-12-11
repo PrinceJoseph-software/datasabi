@@ -14,10 +14,10 @@
   "homepage": "https://datasabi-iota.vercel.app",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/PrinceJoseph-software/Dataer.git"
+    "url": "git+https://github.com/PrinceJoseph-software/datasabi.git"
   },
   "bugs": {
-    "url": "https://github.com/PrinceJoseph-software/Dataer/issues"
+    "url": "https://github.com/PrinceJoseph-software/datasabi/issues"
   },
   "author": "Prince Joseph",
   "license": "MIT",
