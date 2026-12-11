@@ -8,7 +8,7 @@ DataSabi (formerly Dataer) compares mobile data plans by what you really pay: pe
 
 Free, no sign-up, and it runs entirely in your browser.
 
-Built in public as **ByteDrop Episode 1**. Watch the [50-second promo](docs/demo/datasabi-promo.mp4).
+Built in public as **ByteDrop Episode 1**. Watch the [55-second promo](docs/demo/datasabi-promo.mp4).
 
 <p align="center">
   <img src="docs/screenshot.png" alt="DataSabi ranking Nigerian data plans by 30-day cost" width="360">
