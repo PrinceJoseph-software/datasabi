@@ -1,120 +1,113 @@
 import {
-  toGB,
-  usageToGBPerDay,
-  validateBundle,
-  validateUsage,
-  rankBundles,
-  rankingMetric,
-  summarise,
+  toGB, usageToGBPerDay, validateBundle, validateUsage, rankBundles, rankingMetric, summarise,
 } from './calc.js';
 import { formatMoney, formatGB, formatDays, formatPercent, bundleLabel } from './format.js';
 import {
-  loadState, saveState, sanitizeState, emptyState,
+  loadState, saveState, sanitizeState, emptyState, firstRunState,
   encodeShare, decodeShare, shareFromHash, MAX_BUNDLES, STORAGE_KEY,
 } from './state.js';
 import { toCSV } from './export.js';
-
-// Made-up numbers, only to show how the tool works. Not real network prices.
-const EXAMPLE_BUNDLES = [
-  { name: 'Example: Daily 1GB', price: 350, sizeGB: 1, days: 1 },
-  { name: 'Example: Weekly 6GB', price: 1500, sizeGB: 6, days: 7 },
-  { name: 'Example: Monthly 10GB', price: 3500, sizeGB: 10, days: 30 },
-  { name: 'Example: Monthly 25GB', price: 6500, sizeGB: 25, days: 30 },
-  { name: 'Example: 90-day 40GB', price: 15000, sizeGB: 40, days: 90 },
-];
+import { NETWORKS, NETWORK_IDS, TARIFFS, LAST_CHECKED, OUT_OF_BUNDLE_NAIRA_PER_MB, catalogueFor, networkById } from './plans.js';
 
 const $ = (id) => document.getElementById(id);
 const els = {
-  form: $('bundle-form'),
-  formCard: $('form-card'),
-  addTitle: $('add-title'),
-  submit: $('submit'),
-  cancelEdit: $('cancel-edit'),
-  dailyUse: $('daily-use'),
-  dailyUnit: $('daily-unit'),
-  useError: $('e-use'),
-  period: $('period'),
-  results: $('results'),
-  empty: $('empty'),
-  example: $('example'),
-  clear: $('clear'),
-  modeNote: $('mode-note'),
-  summary: $('summary'),
-  chartCard: $('chart-card'),
-  chart: $('chart'),
-  chartTitle: $('chart-title'),
-  tooltip: $('tooltip'),
-  share: $('share'),
-  exportBtn: $('export'),
-  help: $('help'),
-  helpOpen: $('help-open'),
-  banner: $('share-banner'),
-  bannerText: $('share-banner-text'),
-  bannerAccept: $('share-accept'),
-  bannerDismiss: $('share-dismiss'),
-  live: $('live'),
-  toasts: $('toasts'),
+  form: $('bundle-form'), formCard: $('form-card'), addTitle: $('add-title'), submit: $('submit'), cancelEdit: $('cancel-edit'),
+  dailyUse: $('daily-use'), dailyUnit: $('daily-unit'), useError: $('e-use'), period: $('period'),
+  presets: document.querySelectorAll('.seg[data-use]'), networks: $('networks'),
+  hero: $('hero'), checkedLabel: $('checked-label'), basisLabel: $('basis-label'),
+  results: $('results'), empty: $('empty'), allNetworks: $('all-networks'), clear: $('clear'), modeNote: $('mode-note'),
+  summary: $('summary'), chartCard: $('chart-card'), chart: $('chart'), chartTitle: $('chart-title'), chartSub: $('chart-sub'), tooltip: $('tooltip'),
+  share: $('share'), exportBtn: $('export'),
+  help: $('help'), helpOpen: $('help-open'), tariffs: $('tariffs'), tariffsOpen: $('tariffs-open'), tariffList: $('tariff-list'),
+  banner: $('share-banner'), bannerText: $('share-banner-text'), bannerAccept: $('share-accept'), bannerDismiss: $('share-dismiss'),
+  live: $('live'), toasts: $('toasts'),
 };
 
-const storage = (() => {
-  try { return window.localStorage; } catch { return null; }
-})();
+const motionOK = () => window.matchMedia('(prefers-reduced-motion: no-preference)').matches;
+const SPRING = 'cubic-bezier(0.2, 0.9, 0.25, 1.15)';
+const CHART_LIMIT = 8;
+const checkedText = new Date(`${LAST_CHECKED}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 
-let state = storage ? loadState(storage) : emptyState();
+const storage = (() => { try { return window.localStorage; } catch { return null; } })();
+let state = storage ? loadState(storage) : firstRunState();
 let editingId = null;
 let pendingShare = null;
 let lastRanked = [];
+let lastHeroKey = '';
+let lastPeekKeys = '';
+const barWidths = new Map();
 
-// ---------- helpers ----------
+// ---------- small helpers ----------
 
-function persist() {
-  if (storage) saveState(storage, state);
-}
-
-function snapshot() {
-  return structuredClone(state);
-}
-
+function persist() { if (storage) saveState(storage, state); }
+function snapshot() { return structuredClone(state); }
 function dailyUseGB() {
-  if (validateUsage(state.dailyUse, state.dailyUnit)) return 0;
-  return usageToGBPerDay(state.dailyUse, state.dailyUnit);
+  return validateUsage(state.dailyUse, state.dailyUnit) ? 0 : usageToGBPerDay(state.dailyUse, state.dailyUnit);
 }
-
 function announce(text) {
   els.live.textContent = '';
-  // A fresh node change makes screen readers read repeated messages too.
   requestAnimationFrame(() => { els.live.textContent = text; });
 }
-
 function el(tag, className, text) {
   const node = document.createElement(tag);
   if (className) node.className = className;
   if (text !== undefined) node.textContent = text;
   return node;
 }
-
+const SVG_NS = 'http://www.w3.org/2000/svg';
+function svg(viewBox, className, paths) {
+  const s = document.createElementNS(SVG_NS, 'svg');
+  s.setAttribute('viewBox', viewBox);
+  s.setAttribute('class', className);
+  s.setAttribute('aria-hidden', 'true');
+  for (const d of paths) {
+    const p = document.createElementNS(SVG_NS, 'path');
+    p.setAttribute('d', d);
+    s.append(p);
+  }
+  return s;
+}
 const ICONS = {
-  edit: 'M4 14.5V16h1.5l8.4-8.4-1.5-1.5L4 14.5zM12.4 6.1l1.5 1.5 1.3-1.3a1 1 0 0 0 0-1.5l-.1-.1a1 1 0 0 0-1.4 0l-1.3 1.4z',
-  remove: 'M5 6h10M8 6V4.5h4V6m-6 0 .7 9.5h6.6L14 6',
-  warn: 'M10 3.5 2.5 16.5h15L10 3.5zM10 8.5v3.5M10 14.2v.1',
-  info: 'M10 2.5a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15zM10 9v5M10 6.3v.1',
+  edit: ['M4 14.5V16h1.5l8.4-8.4-1.5-1.5L4 14.5zM12.4 6.1l1.5 1.5 1.3-1.3a1 1 0 0 0 0-1.5l-.1-.1a1 1 0 0 0-1.4 0l-1.3 1.4z'],
+  remove: ['M5 6h10M8 6V4.5h4V6m-6 0 .7 9.5h6.6L14 6'],
 };
+function icon(name) { return svg('0 0 20 20', 'icon', ICONS[name]); }
 
-function icon(name) {
-  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  svg.setAttribute('viewBox', '0 0 20 20');
-  svg.setAttribute('class', 'icon');
-  svg.setAttribute('aria-hidden', 'true');
-  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-  path.setAttribute('d', ICONS[name]);
-  svg.append(path);
-  return svg;
+/** The network mark: a six-armed asterisk in the network's colour. */
+function mark(networkId) {
+  const m = svg('0 0 14 14', 'mark', ['M7 1.6v10.8M2.3 4.3l9.4 5.4M2.3 9.7l9.4-5.4']);
+  const n = networkById(networkId);
+  m.style.setProperty('--mark', n ? n.mark : '#A58BFF');
+  m.style.setProperty('--mark-light', n ? n.markOnLight : 'var(--iris-text)');
+  return m;
+}
+function networkName(row) { return row.network ? networkById(row.network)?.name ?? row.network : 'Your bundle'; }
+function rowKey(row) { return row.source === 'catalogue' ? row.id : `c${row.id}`; }
+
+/** Tween a money figure from its last shown value. */
+function countTo(node, value, format = formatMoney) {
+  const from = Number(node.dataset.value);
+  node.dataset.value = String(value);
+  if (!motionOK() || !Number.isFinite(from) || from === value || !Number.isFinite(value)) {
+    node.textContent = format(value);
+    return;
+  }
+  const start = performance.now();
+  const dur = 750;
+  const step = (now) => {
+    if (node.dataset.value !== String(value)) return; // a newer tween took over
+    const t = Math.min(1, (now - start) / dur);
+    const eased = 1 - Math.pow(2, -10 * t);
+    node.textContent = format(from + (value - from) * (t === 1 ? 1 : eased));
+    if (t < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
 }
 
 // ---------- toasts ----------
 
 function toast(message, { undo } = {}) {
-  const node = el('div', 'toast');
+  const node = el('div', 'toast night');
   node.setAttribute('role', 'status');
   node.append(el('span', '', message));
   let timer;
@@ -129,53 +122,176 @@ function toast(message, { undo } = {}) {
   timer = setTimeout(close, undo ? 8000 : 4000);
 }
 
+// ---------- data ----------
+
+function allRows() {
+  const catalogue = catalogueFor(state.networks);
+  const custom = state.bundles.map((b) => ({ ...b, source: 'custom', network: null }));
+  return [...catalogue, ...custom];
+}
+
 // ---------- render ----------
 
 function render() {
   const use = dailyUseGB();
   const period = state.periodDays;
-  const ranked = rankBundles(state.bundles, { dailyUseGB: use, periodDays: period });
+  const ranked = rankBundles(allRows(), { dailyUseGB: use, periodDays: period });
   lastRanked = ranked;
-  const hasAny = ranked.length > 0;
   const summary = summarise(ranked);
+  const has = ranked.length > 0;
 
-  els.empty.hidden = hasAny;
-  els.clear.hidden = !hasAny;
-  els.share.disabled = !hasAny;
-  els.exportBtn.disabled = !hasAny;
-
-  els.modeNote.textContent = !hasAny
-    ? 'Your ranking appears here.'
+  els.empty.hidden = has;
+  els.clear.hidden = state.bundles.length === 0;
+  els.share.disabled = !has;
+  els.exportBtn.disabled = !has;
+  els.checkedLabel.textContent = `Prices checked ${checkedText}`;
+  els.basisLabel.textContent = use > 0 ? `Your ${period}-day cost at ${formatGB(use)} a day` : 'Ranked by price per GB';
+  els.modeNote.textContent = !has
+    ? ''
     : use > 0
-      ? `Ranked by what you'd pay over ${period} days at ${formatGB(use)} a day.`
-      : 'Ranked by price per GB. Add your data use for a more accurate answer.';
+      ? `What each plan costs over ${period} days at ${formatGB(use)} a day, buying again whenever it runs out.`
+      : 'Ranked by price per GB. Pick your data use for the true monthly cost.';
 
-  renderSummary(summary, ranked.length > 1);
+  renderPresets();
+  renderHero(ranked, summary, use, period);
+  renderSummary(summary, ranked.length > 1, use > 0, period);
   renderChart(ranked, use, period, summary);
-
-  els.results.replaceChildren(...ranked.map((b, i) => renderRow(b, i, use, summary)));
+  renderList(ranked, use, summary);
 }
 
-function renderSummary(s, show) {
+function renderPresets() {
+  for (const b of els.presets) {
+    const on = b.dataset.unit === state.dailyUnit && Number(b.dataset.use) === Number(state.dailyUse);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  }
+}
+
+function renderNetworks() {
+  els.networks.replaceChildren(...NETWORKS.map((n) => {
+    const b = el('button', 'net');
+    b.type = 'button';
+    b.dataset.network = n.id;
+    b.setAttribute('aria-pressed', state.networks[n.id] ? 'true' : 'false');
+    b.append(mark(n.id), el('span', '', n.name));
+    if (n.note) b.append(el('small', '', n.note));
+    b.addEventListener('click', () => {
+      state.networks = { ...state.networks, [n.id]: !state.networks[n.id] };
+      b.setAttribute('aria-pressed', state.networks[n.id] ? 'true' : 'false');
+      persist();
+      render();
+      announce(`${n.name} plans ${state.networks[n.id] ? 'included' : 'hidden'}.`);
+    });
+    return b;
+  }));
+}
+
+function renderHero(ranked, summary, use, period) {
+  if (!ranked.length) {
+    lastHeroKey = '';
+    lastPeekKeys = '';
+    const card = el('div', 'night hero-card hero-empty morph-in');
+    card.append(el('p', 'hero-name', 'Nothing to compare'), el('p', 'hero-notes', 'Switch on a network or add a bundle of your own.'));
+    els.hero.replaceChildren(card);
+    return;
+  }
+  const best = ranked[0];
+  const key = rowKey(best);
+  const peekRows = ranked.slice(1, 3).reverse(); // 3rd sits behind the 2nd
+  const peekKeys = peekRows.map(rowKey).join('|');
+
+  const peeks = peekRows.map((r, i) => {
+    const p = el('div', `peek ${peekRows.length === 2 && i === 0 ? 'peek-1' : 'peek-2'}`);
+    const left = el('span');
+    left.append(mark(r.network), document.createTextNode(`${networkName(r)} · ${bundleLabel(r)}`));
+    p.append(left, el('b', 'num', formatMoney(rankingMetric(r))));
+    if (peekKeys !== lastPeekKeys && motionOK()) {
+      p.classList.add('slide-in');
+      p.style.setProperty('--d', `${(peekRows.length - i) * 90}ms`);
+    }
+    return p;
+  });
+
+  const card = el('article', 'night hero-card');
+  card.setAttribute('aria-label', 'Best plan for you');
+  if (key !== lastHeroKey) card.classList.add('morph-in');
+
+  const top = el('div', 'hero-top');
+  const net = el('span', 'hero-net');
+  net.append(mark(best.network), document.createTextNode(networkName(best)));
+  const tied = summary.tiedCount > 1;
+  top.append(net, el('span', 'chip', tied ? `#1 · Joint best of ${summary.tiedCount}` : '#1 · Best value'));
+  card.append(top, el('h2', 'hero-name', bundleLabel(best)));
+
+  const figs = el('div', 'hero-figures');
+  const left = el('div');
+  const right = el('div', 'right');
+  const bigLeft = el('p', 'v');
+  const bigRight = el('p', 'v');
+  // Keep the last value so the number tweens instead of jumping.
+  const prevLeft = els.hero.querySelector('.hero-figures .v');
+  if (prevLeft) bigLeft.dataset.value = prevLeft.dataset.value;
+
+  const notes = el('div', 'hero-notes');
+  if (use > 0) {
+    const p = best.period;
+    left.append(el('p', 'k', `${period} days cost`), bigLeft);
+    right.append(el('p', 'k', 'Purchases'), bigRight);
+    bigRight.textContent = p.prorated ? 'Part of 1' : `${p.purchases}×`;
+    figs.append(left, right);
+
+    const trackWrap = el('div', 'track-wrap');
+    const track = el('div', 'track');
+    track.setAttribute('role', 'img');
+    const segs = p.prorated ? 1 : Math.min(p.purchases, 31);
+    track.setAttribute('aria-label', p.prorated
+      ? `One purchase covers the whole ${period} days`
+      : `${p.purchases} purchases across ${period} days`);
+    for (let i = 0; i < segs; i++) {
+      const s = el('span', 'track-seg' + (p.prorated ? ' partial' : ''));
+      s.style.setProperty('--n', String(i));
+      track.append(s);
+    }
+    const scale = el('div', 'track-scale');
+    scale.append(el('span', '', 'Day 1'), el('span', '', `Lasts ${formatDays(p.lastsDays)} each`), el('span', '', `Day ${period}`));
+    trackWrap.append(track, scale);
+
+    const l1 = el('p');
+    l1.append(el('strong', '', `${formatMoney(best.costPerGB)} per GB`), document.createTextNode(` · ${formatMoney(p.costPerGBUsed)} per GB you actually use`));
+    notes.append(l1);
+    if (p.limitedBy === 'data') notes.append(el('p', 'warn', `Data runs out after ${formatDays(p.lastsDays)}, before the ${formatDays(best.days)} validity ends.`));
+    else if (p.wastedGBPerPurchase > 0.01) notes.append(el('p', 'warn', `About ${formatGB(p.wastedGBPerPurchase)} expires unused each time.`));
+    if (p.prorated) notes.append(el('p', '', `You pay ${formatMoney(p.upfrontCost)} upfront; it lasts ${formatDays(p.lastsDays)}.`));
+    notes.append(el('p', '', best.source === 'catalogue' ? 'Confirm the price on *312# before you buy.' : 'Your own bundle.'));
+    card.append(figs, trackWrap, notes);
+    countTo(bigLeft, p.totalCost);
+  } else {
+    left.append(el('p', 'k', 'Price per GB'), bigLeft);
+    right.append(el('p', 'k', 'Price'), bigRight);
+    bigRight.textContent = formatMoney(best.price);
+    figs.append(left, right);
+    notes.append(el('p', '', `${formatGB(best.sizeGB)} for ${formatDays(best.days)}.`), el('p', '', 'Pick your data use to see what a month really costs.'));
+    card.append(figs, notes);
+    countTo(bigLeft, best.costPerGB);
+  }
+
+  els.hero.replaceChildren(...peeks, card);
+  lastHeroKey = key;
+  lastPeekKeys = peekKeys;
+}
+
+function renderSummary(s, show, isPeriod, period) {
   els.summary.hidden = !show;
   if (!show) return;
-  const isPeriod = s.basis === 'period';
-  const days = state.periodDays;
-  const unit = isPeriod ? ` for ${days} days` : ' per GB';
-
-  $('sum-best').textContent = s.tiedCount > 1 ? `${s.tiedCount}-way tie` : bundleLabel(s.best);
-  $('sum-best-meta').textContent = `${formatMoney(s.bestValue)}${unit}`;
-
+  const unit = isPeriod ? ` over ${period} days` : ' per GB';
   const tiedAll = s.tiedCount === s.count;
-  $('sum-save-label').textContent = 'Saving vs next best';
-  $('sum-save').textContent = tiedAll ? '₦0' : formatMoney(s.savingVsNext);
-  $('sum-save-meta').textContent = tiedAll
-    ? 'All bundles cost the same'
-    : `${formatPercent(s.savingVsNextPct)} cheaper${unit}`;
-
-  $('sum-range-label').textContent = 'Saving vs worst option';
-  $('sum-range').textContent = formatMoney(s.savingVsWorst);
+  countTo($('sum-save'), tiedAll ? 0 : s.savingVsNext);
+  $('sum-save-meta').textContent = tiedAll ? 'Every plan costs the same' : `${formatPercent(s.savingVsNextPct)} cheaper${unit}`;
+  countTo($('sum-range'), s.savingVsWorst);
   $('sum-range-meta').textContent = `${formatPercent(s.savingVsWorstPct)} cheaper${unit}`;
+  countTo($('sum-count'), s.count, (n) => String(Math.round(n)));
+  const nets = NETWORK_IDS.filter((id) => state.networks[id]).length;
+  const own = state.bundles.length;
+  $('sum-count-meta').textContent = `${nets} network${nets === 1 ? '' : 's'}${own ? ` + ${own} of your own` : ''}`;
 }
 
 function renderChart(ranked, use, period, summary) {
@@ -184,31 +300,35 @@ function renderChart(ranked, use, period, summary) {
   if (!show) { els.chart.replaceChildren(); return; }
 
   const metricName = use > 0 ? `Cost for ${period} days` : 'Price per GB';
-  els.chartTitle.textContent = `${metricName}, lower is better`;
-  const values = ranked.map(rankingMetric);
+  const top = ranked.slice(0, CHART_LIMIT);
+  const values = top.map(rankingMetric);
   const max = Math.max(...values);
-  els.chart.setAttribute(
-    'aria-label',
-    `${metricName} by bundle. ${ranked.map((r, i) => `${bundleLabel(r)}: ${formatMoney(values[i])}`).join('; ')}.`,
-  );
+  els.chartTitle.textContent = `${metricName}, lower is better`;
+  els.chartSub.textContent = ranked.length > CHART_LIMIT ? `Top ${CHART_LIMIT} of ${ranked.length} plans` : `All ${ranked.length} plans`;
+  els.chart.setAttribute('aria-label', `${metricName} by plan. ${top.map((r, i) => `${networkName(r)} ${bundleLabel(r)}: ${formatMoney(values[i])}`).join('; ')}.`);
 
-  els.chart.replaceChildren(...ranked.map((r, i) => {
-    const row = el('div', 'bar-row');
-    const isBest = i < summary.tiedCount;
-    const label = el('span', 'bar-label', bundleLabel(r));
+  const seen = new Set();
+  els.chart.replaceChildren(...top.map((r, i) => {
+    const k = rowKey(r);
+    seen.add(k);
+    const row = el('div', 'bar-row' + (i < summary.tiedCount ? ' is-best' : ''));
+    const label = el('span', 'bar-label');
+    label.append(mark(r.network), document.createTextNode(`${networkName(r)} ${bundleLabel(r)}`));
     const track = el('span', 'bar-track');
     const bar = el('span', 'bar');
-    bar.style.setProperty('--w', `${max > 0 ? Math.max(1.5, (values[i] / max) * 100) : 0}%`);
+    const w = max > 0 ? Math.max(2, (values[i] / max) * 100) : 0;
+    bar.style.setProperty('--w', `${w}%`);
+    if (motionOK()) {
+      const from = barWidths.has(k) ? barWidths.get(k) : 0;
+      if (from !== w) bar.animate([{ width: `${from}%` }, { width: `${w}%` }], { duration: 800, easing: SPRING, delay: i * 35 });
+    }
+    barWidths.set(k, w);
     track.append(bar);
-    const value = el('span', 'bar-value', formatMoney(values[i]));
-    if (isBest) value.append(el('span', 'bar-best', 'Best'));
-    row.append(label, track, value);
+    row.append(label, track, el('span', 'bar-value', formatMoney(values[i])));
 
-    const tip = [bundleLabel(r), `${metricName}: ${formatMoney(values[i])}`];
+    const tip = [`${networkName(r)} · ${bundleLabel(r)}`, `${metricName}: ${formatMoney(values[i])}`];
     if (r.period) {
-      tip.push(r.period.prorated
-        ? `Share of one ${formatMoney(r.price)} purchase`
-        : `${r.period.purchases} purchase${r.period.purchases === 1 ? '' : 's'} × ${formatMoney(r.price)}`);
+      tip.push(r.period.prorated ? `Share of one ${formatMoney(r.price)} purchase` : `${r.period.purchases} × ${formatMoney(r.price)}`);
     } else {
       tip.push(`${formatMoney(r.price)} for ${formatGB(r.sizeGB)}`);
     }
@@ -217,6 +337,7 @@ function renderChart(ranked, use, period, summary) {
     row.addEventListener('pointerleave', hideTip);
     return row;
   }));
+  for (const k of [...barWidths.keys()]) if (!seen.has(k)) barWidths.delete(k);
 }
 
 function showTip(lines) {
@@ -231,76 +352,91 @@ function moveTip(e) {
 }
 function hideTip() { els.tooltip.hidden = true; }
 
-function renderRow(b, index, use, summary) {
-  const isBest = state.bundles.length > 1 && index < summary.tiedCount;
-  const li = el('li', 'result' + (isBest ? ' best' : '') + (b.id === editingId ? ' editing' : ''));
-  li.dataset.id = b.id;
+function renderList(ranked, use, summary) {
+  // FLIP: remember where each row was, so re-ranking glides instead of jumping.
+  const before = new Map();
+  for (const li of els.results.children) before.set(li.dataset.key, li.getBoundingClientRect().top);
 
-  li.append(el('div', 'rank', `${index + 1}`));
+  const items = ranked.map((r, i) => renderRow(r, i, use, summary));
+  els.results.replaceChildren(...items);
 
-  const head = el('div', 'result-head');
-  const name = el('h3', 'name', bundleLabel(b));
+  if (!motionOK()) return;
+  items.forEach((li, i) => {
+    const old = before.get(li.dataset.key);
+    if (old === undefined) {
+      if (before.size) li.animate([{ opacity: 0, transform: 'scale(0.97)', filter: 'blur(6px)' }, { opacity: 1, transform: 'none', filter: 'none' }], { duration: 500, easing: SPRING });
+      else li.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 600, easing: SPRING, delay: Math.min(i, 12) * 30, fill: 'backwards' });
+      return;
+    }
+    const dy = old - li.getBoundingClientRect().top;
+    if (Math.abs(dy) > 1) li.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 650, easing: SPRING });
+  });
+}
+
+function renderRow(r, index, use, summary) {
+  const isBest = index < summary.tiedCount && summary.count > 1;
+  const custom = r.source === 'custom';
+  const li = el('li', 'result' + (isBest ? ' best' : '') + (custom && r.id === editingId ? ' editing' : ''));
+  li.dataset.key = rowKey(r);
+
+  li.append(el('span', 'rank', String(index + 1).padStart(2, '0')));
+
+  const main = el('div', 'r-main');
+  const net = el('span', 'r-net on-light');
+  net.append(mark(r.network), document.createTextNode(networkName(r)));
+  const name = el('h3', 'r-name', bundleLabel(r));
   if (isBest) name.append(el('span', 'badge', summary.tiedCount > 1 ? 'Joint best' : 'Best value'));
-  head.append(name, el('p', 'sub', `${formatMoney(b.price)} · ${formatGB(b.sizeGB)} · ${formatDays(b.days)}`));
+  const subBits = [formatMoney(r.price), formatGB(r.sizeGB), formatDays(r.days)];
+  main.append(net, name, el('p', 'r-sub', subBits.join(' · ') + (r.extra ? ` · ${r.extra}` : '')));
 
-  const actions = el('div', 'row-actions');
-  const edit = el('button', 'icon-btn');
-  edit.type = 'button';
-  edit.setAttribute('aria-label', `Edit ${bundleLabel(b)}`);
-  edit.title = 'Edit';
-  edit.append(icon('edit'));
-  edit.addEventListener('click', () => startEdit(b.id));
-  const remove = el('button', 'icon-btn danger');
-  remove.type = 'button';
-  remove.setAttribute('aria-label', `Remove ${bundleLabel(b)}`);
-  remove.title = 'Remove';
-  remove.append(icon('remove'));
-  remove.addEventListener('click', () => removeBundle(b.id));
-  actions.append(edit, remove);
+  const cost = el('div', 'r-cost');
+  if (use > 0) cost.append(el('span', 'v', formatMoney(r.period.totalCost)), el('span', 'k', `for ${r.period.periodDays} days`));
+  else cost.append(el('span', 'v', formatMoney(r.costPerGB)), el('span', 'k', 'per GB'));
 
-  const stats = el('dl', 'stats');
-  const stat = (label, value, headline = false) => {
-    const wrap = el('div', 'stat' + (headline ? ' headline' : ''));
-    wrap.append(el('dt', '', label), el('dd', '', value));
-    stats.append(wrap);
-  };
+  li.append(main, cost);
 
+  const detail = el('div', 'r-detail');
+  const info = el('span');
   if (use > 0) {
-    const p = b.period;
-    stat(`${p.periodDays} days costs`, formatMoney(p.totalCost), true);
-    stat('Purchases', p.prorated ? 'Part of 1' : `${p.purchases}×`);
-    stat('Per GB you use', formatMoney(p.costPerGBUsed));
-    stat('Per GB', formatMoney(b.costPerGB));
-  } else {
-    stat('Per GB', formatMoney(b.costPerGB), true);
-    stat('Per day', formatMoney(b.costPerDay));
-    stat('Data per day', formatGB(b.gbPerDay));
-  }
-
-  li.append(head, actions, stats);
-
-  if (use > 0) {
-    const notes = [];
-    const p = b.period;
+    const p = r.period;
     if (p.limitedBy === 'data') {
-      notes.push(['warn', `At your usage the data runs out after ${formatDays(p.lastsDays)}, before the ${formatDays(b.days)} validity ends.`]);
+      info.className = 'warn';
+      info.textContent = `Runs out in ${formatDays(p.lastsDays)} · buy ${p.purchases}×`;
     } else if (p.wastedGBPerPurchase > 0.01) {
-      notes.push(['warn', `About ${formatGB(p.wastedGBPerPurchase)} expires unused each time.`]);
+      info.className = 'warn';
+      info.textContent = `${formatGB(p.wastedGBPerPurchase)} expires unused${p.purchases > 1 ? ` · buy ${p.purchases}×` : ''}`;
+    } else if (p.prorated) {
+      info.textContent = `Lasts ${formatDays(p.lastsDays)}: share of one ${formatMoney(p.upfrontCost)} purchase`;
+    } else {
+      info.textContent = `Buy ${p.purchases}× · ${formatMoney(r.costPerGB)} per GB`;
     }
-    if (p.prorated) {
-      notes.push(['info', `One purchase lasts ${formatDays(p.lastsDays)}, longer than ${p.periodDays} days. You pay ${formatMoney(p.upfrontCost)} upfront; ${formatMoney(p.totalCost)} is the share used in the period.`]);
-    }
-    for (const [kind, text] of notes) {
-      const note = el('p', `note note-${kind}`);
-      note.append(icon(kind), el('span', '', text));
-      li.append(note);
-    }
+  } else {
+    info.textContent = `${formatMoney(r.costPerDay)} a day · ${formatGB(r.gbPerDay)} a day`;
   }
+  detail.append(info);
 
+  if (custom) {
+    const actions = el('div', 'r-actions');
+    const edit = el('button', 'icon-btn');
+    edit.type = 'button';
+    edit.setAttribute('aria-label', `Edit ${bundleLabel(r)}`);
+    edit.title = 'Edit';
+    edit.append(icon('edit'));
+    edit.addEventListener('click', () => startEdit(r.id));
+    const remove = el('button', 'icon-btn danger');
+    remove.type = 'button';
+    remove.setAttribute('aria-label', `Remove ${bundleLabel(r)}`);
+    remove.title = 'Remove';
+    remove.append(icon('remove'));
+    remove.addEventListener('click', () => removeBundle(r.id));
+    actions.append(edit, remove);
+    detail.append(actions);
+  }
+  li.append(detail);
   return li;
 }
 
-// ---------- form: add & edit ----------
+// ---------- form: add & edit your own bundles ----------
 
 const FIELDS = ['name', 'price', 'size', 'days'];
 
@@ -330,8 +466,8 @@ function readForm() {
 function setFormMode(id) {
   editingId = id;
   const editing = id !== null;
-  els.addTitle.textContent = editing ? 'Edit bundle' : 'Add a bundle';
-  els.submit.textContent = editing ? 'Save changes' : 'Add bundle';
+  els.addTitle.textContent = editing ? 'Edit your bundle' : "Add a bundle that isn't listed";
+  els.submit.querySelector('.btn-label').textContent = editing ? 'Save changes' : 'Add bundle';
   els.cancelEdit.hidden = !editing;
   els.formCard.classList.toggle('is-editing', editing);
 }
@@ -340,6 +476,19 @@ function resetForm() {
   els.form.reset();
   showFieldErrors([]);
   setFormMode(null);
+}
+
+/** "Go!" → "Done!": the submit button confirms in place, then settles back. */
+function confirmButton(text) {
+  const label = els.submit.querySelector('.btn-label');
+  const original = label.textContent;
+  els.submit.classList.add('is-done');
+  label.textContent = text;
+  if (motionOK()) label.animate([{ transform: 'translateY(8px) scale(0.9)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 450, easing: SPRING });
+  setTimeout(() => {
+    els.submit.classList.remove('is-done');
+    if (label.textContent === text) label.textContent = original;
+  }, 1200);
 }
 
 function startEdit(id) {
@@ -355,7 +504,7 @@ function startEdit(id) {
   f.size.value = inMB ? Number((b.sizeGB * 1024).toFixed(3)) : Number(b.sizeGB.toFixed(6));
   f.days.value = b.days;
   render();
-  els.formCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  els.formCard.scrollIntoView({ behavior: motionOK() ? 'smooth' : 'auto', block: 'nearest' });
   f.price.focus();
   announce(`Editing ${bundleLabel(b)}.`);
 }
@@ -369,20 +518,19 @@ els.form.addEventListener('submit', (e) => {
     announce(errors.map((x) => x.message).join(' '));
     return;
   }
-
   if (editingId !== null) {
     const before = snapshot();
     state.bundles = state.bundles.map((x) => (x.id === editingId ? { ...bundle, id: x.id } : x));
     persist();
     resetForm();
     render();
+    confirmButton('Saved');
     toast(`Saved changes to ${bundleLabel(bundle)}.`, { undo: () => restore(before) });
     announce(`Saved changes to ${bundleLabel(bundle)}.`);
     return;
   }
-
   if (state.bundles.length >= MAX_BUNDLES) {
-    showFieldErrors([{ field: 'name', message: `You can compare up to ${MAX_BUNDLES} bundles. Remove one first.` }]);
+    showFieldErrors([{ field: 'name', message: `You can add up to ${MAX_BUNDLES} bundles. Remove one first.` }]);
     return;
   }
   state.bundles.push({ ...bundle, id: state.nextId++ });
@@ -390,10 +538,11 @@ els.form.addEventListener('submit', (e) => {
   resetForm();
   els.form.elements.name.focus();
   render();
-  announce(`Added ${bundleLabel(bundle)}. ${state.bundles.length} bundle${state.bundles.length === 1 ? '' : 's'} compared.`);
+  confirmButton('Added');
+  const rank = lastRanked.findIndex((r) => r.source === 'custom' && r.id === state.nextId - 1) + 1;
+  announce(`Added ${bundleLabel(bundle)}. It ranks number ${rank} of ${lastRanked.length}.`);
 });
 
-// Clear a field's error as soon as the user starts fixing it.
 els.form.addEventListener('input', (e) => {
   const name = e.target.name === 'unit' ? 'size' : e.target.name;
   const msg = $(`e-${name}`);
@@ -429,9 +578,7 @@ function removeBundle(id) {
   render();
   toast(`Removed ${bundleLabel(b)}.`, { undo: () => restore(before) });
   announce(`Removed ${bundleLabel(b)}.`);
-  const nextButton = els.results.querySelector('.icon-btn');
-  if (nextButton) nextButton.focus();
-  else $('results-title').focus();
+  $('results-title').focus();
 }
 
 els.clear.addEventListener('click', () => {
@@ -441,17 +588,17 @@ els.clear.addEventListener('click', () => {
   resetForm();
   persist();
   render();
-  toast(`Cleared ${n} bundle${n === 1 ? '' : 's'}.`, { undo: () => restore(before) });
-  announce(`Cleared ${n} bundles.`);
-  els.example.focus();
+  toast(`Removed ${n} of your bundle${n === 1 ? '' : 's'}.`, { undo: () => restore(before) });
+  announce(`Removed ${n} bundles.`);
+  $('results-title').focus();
 });
 
-els.example.addEventListener('click', () => {
-  state.bundles = EXAMPLE_BUNDLES.map((b) => ({ ...b, id: state.nextId++ }));
+els.allNetworks.addEventListener('click', () => {
+  state.networks = Object.fromEntries(NETWORK_IDS.map((id) => [id, true]));
   persist();
+  renderNetworks();
   render();
-  announce(`Loaded ${EXAMPLE_BUNDLES.length} example bundles.`);
-  $('results-title').focus();
+  announce('All networks included.');
 });
 
 // ---------- usage & period ----------
@@ -469,6 +616,15 @@ function onUseChange() {
 els.dailyUse.addEventListener('input', onUseChange);
 els.dailyUnit.addEventListener('change', onUseChange);
 
+for (const b of els.presets) {
+  b.addEventListener('click', () => {
+    els.dailyUse.value = b.dataset.use;
+    els.dailyUnit.value = b.dataset.unit;
+    onUseChange();
+    announce(`Using ${b.textContent} a day.`);
+  });
+}
+
 els.period.addEventListener('change', (e) => {
   state.periodDays = Number(e.target.value);
   persist();
@@ -480,6 +636,7 @@ function syncControls() {
   els.dailyUse.value = state.dailyUse;
   els.dailyUnit.value = state.dailyUnit;
   for (const r of els.period.querySelectorAll('input')) r.checked = Number(r.value) === state.periodDays;
+  renderNetworks();
 }
 
 // ---------- share & export ----------
@@ -488,9 +645,8 @@ els.share.addEventListener('click', async () => {
   const url = `${location.origin}${location.pathname}#c=${encodeShare(state)}`;
   try {
     await navigator.clipboard.writeText(url);
-    toast('Share link copied. Anyone with it sees this comparison.');
+    toast('Link copied. Anyone with it sees this comparison.');
   } catch {
-    // Clipboard blocked (e.g. insecure context): put the link in the address bar instead.
     history.replaceState(null, '', url);
     toast('Copy the link from your address bar to share this comparison.');
   }
@@ -501,7 +657,7 @@ els.exportBtn.addEventListener('click', () => {
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
   const a = el('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `dataer-comparison-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.download = `datasabi-comparison-${new Date().toISOString().slice(0, 10)}.csv`;
   document.body.append(a);
   a.click();
   a.remove();
@@ -511,14 +667,12 @@ els.exportBtn.addEventListener('click', () => {
 
 function applyShared(shared) {
   const before = snapshot();
-  state = sanitizeState({ ...shared, bundles: shared.bundles });
+  state = sanitizeState(shared);
   persist();
   syncControls();
   resetForm();
   render();
-  toast(`Opened a shared comparison of ${state.bundles.length} bundles.`, {
-    undo: before.bundles.length ? () => restore(before) : undefined,
-  });
+  toast('Opened a shared comparison.', { undo: () => restore(before) });
 }
 
 function checkShareLink() {
@@ -535,9 +689,7 @@ function checkShareLink() {
     return;
   }
   pendingShare = shared;
-  els.bannerText.textContent =
-    `Someone shared a comparison of ${shared.bundles.length} bundle${shared.bundles.length === 1 ? '' : 's'}. ` +
-    `Open it in place of your ${state.bundles.length} saved bundle${state.bundles.length === 1 ? '' : 's'}?`;
+  els.bannerText.textContent = `Someone shared a comparison. Open it in place of your ${state.bundles.length} saved bundle${state.bundles.length === 1 ? '' : 's'}?`;
   els.banner.hidden = false;
 }
 
@@ -549,19 +701,39 @@ els.bannerAccept.addEventListener('click', () => {
 els.bannerDismiss.addEventListener('click', () => {
   els.banner.hidden = true;
   pendingShare = null;
-  toast('Kept your own bundles.');
+  toast('Kept your own comparison.');
 });
 window.addEventListener('hashchange', checkShareLink);
 
-// ---------- help dialog ----------
+// ---------- dialogs ----------
+
+function renderTariffs() {
+  els.tariffList.replaceChildren(...TARIFFS.map((t) => {
+    const box = el('article', 'tariff');
+    const head = el('div', 'tariff-head');
+    const h = el('h3');
+    h.append(mark(t.network), document.createTextNode(`${t.network} ${t.name}`));
+    head.append(h, el('span', 'badge', t.tag));
+    box.append(head, el('p', '', t.text));
+    return box;
+  }));
+  const oob = el('p');
+  oob.append(el('strong', '', 'Out of bundle: '), document.createTextNode(`about ₦${OUT_OF_BUNDLE_NAIRA_PER_MB} per MB on MTN Pulse, mPulse and XtraValue (NCC list). Keep a bundle active.`));
+  els.tariffList.append(oob);
+}
 
 els.helpOpen.addEventListener('click', () => els.help.showModal());
-els.help.addEventListener('click', (e) => {
-  // Close on the close button or a click on the backdrop.
-  if (e.target.closest('[data-close]') || e.target === els.help) els.help.close();
+els.tariffsOpen.addEventListener('click', () => els.tariffs.showModal());
+document.addEventListener('click', (e) => {
+  const opener = e.target.closest('[data-open="tariffs"]');
+  if (opener) els.tariffs.showModal();
 });
+for (const d of [els.help, els.tariffs]) {
+  d.addEventListener('click', (e) => {
+    if (e.target.closest('[data-close]') || e.target === d) d.close();
+  });
+}
 
-// Other tabs: keep this one in step when the saved comparison changes there.
 window.addEventListener('storage', (e) => {
   if (e.key !== STORAGE_KEY || !storage) return;
   state = loadState(storage);
@@ -572,6 +744,14 @@ window.addEventListener('storage', (e) => {
 
 // ---------- start ----------
 
+for (const node of document.querySelectorAll('[data-reveal]')) node.style.setProperty('--i', node.dataset.reveal || '0');
+$('help-checked').textContent = `Network prices come from operators' published plans, the NCC's approved lists and 2026 price guides, last checked ${checkedText}. Guides often disagree, so always confirm on your network (*312#) before buying.`;
+$('oob-text').textContent = `Out of bundle, MTN charges about ₦${OUT_OF_BUNDLE_NAIRA_PER_MB} per MB on Pulse and XtraValue: over ₦3,000 a GB. A plan that runs out early costs more than it looks.`;
+renderTariffs();
 syncControls();
 onUseChange();
 checkShareLink();
+// Reveal once fonts are in, so text doesn't reflow mid-animation.
+const ready = () => document.body.classList.add('is-ready');
+(document.fonts?.ready ?? Promise.resolve()).then(() => requestAnimationFrame(ready));
+setTimeout(ready, 600);

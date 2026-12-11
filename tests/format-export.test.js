@@ -35,8 +35,8 @@ test('toCSV writes a header and one row per bundle', () => {
   const ranked = rankBundles([{ name: 'A', price: 1000, sizeGB: 2, days: 30 }]);
   const lines = toCSV(ranked, { periodDays: 30 }).trim().split('\r\n');
   assert.equal(lines.length, 2);
-  assert.match(lines[0], /^Rank,Bundle,Price \(NGN\)/);
-  assert.equal(lines[1], '1,A,1000,2,30,500,33.3333,0.0667');
+  assert.match(lines[0], /^Rank,Network,Bundle,Price \(NGN\)/);
+  assert.equal(lines[1], '1,Your bundle,A,1000,2,30,500,33.3333,0.0667');
 });
 
 test('toCSV includes usage columns only with daily use', () => {
@@ -54,4 +54,9 @@ test('toCSV escapes quotes and blocks spreadsheet formulas', () => {
   const csv = toCSV(ranked, { periodDays: 30 });
   assert.match(csv, /"'=HYPERLINK\(""http:\/\/x""\)"/);
   assert.match(csv, /"Comma, ""quoted"""/);
+});
+
+test('toCSV names the network for catalogue plans', () => {
+  const ranked = rankBundles([{ name: 'Weekly 7GB', network: 'T2', price: 1500, sizeGB: 7, days: 7 }]);
+  assert.match(toCSV(ranked, { periodDays: 30 }), /\r\n1,T2,Weekly 7GB,1500,/);
 });

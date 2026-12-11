@@ -115,3 +115,35 @@ test('shareFromHash only accepts the expected format', () => {
   assert.equal(shareFromHash('#c=abc"><script>'), '');
   assert.equal(shareFromHash(''), '');
 });
+
+// ---------- networks (v3) ----------
+
+import { firstRunState } from '../src/state.js';
+
+test('a first visit starts with every network at 1 GB a day', () => {
+  const s = loadState(memoryStorage());
+  assert.deepEqual(s, firstRunState());
+  assert.equal(s.dailyUse, '1');
+  assert.equal(s.dailyUnit, 'GB');
+  assert.deepEqual(s.networks, { MTN: true, Airtel: true, Glo: true, T2: true });
+});
+
+test('v1 saved data without networks keeps all networks on', () => {
+  const s = sanitizeState({ bundles: [{ name: 'Old', price: 1, sizeGB: 1, days: 1, id: 1 }], nextId: 2 });
+  assert.deepEqual(s.networks, { MTN: true, Airtel: true, Glo: true, T2: true });
+});
+
+test('sanitizeState keeps network switches and ignores junk', () => {
+  const s = sanitizeState({ networks: { MTN: false, Glo: 'no', Evil: true } });
+  assert.deepEqual(s.networks, { MTN: false, Airtel: true, Glo: true, T2: true });
+});
+
+test('share links carry network switches, even with no own bundles', () => {
+  const s = sanitizeState({ networks: { MTN: false, Airtel: true, Glo: false, T2: true }, dailyUse: '2', dailyUnit: 'GB' });
+  const back = decodeShare(encodeShare(s));
+  assert.deepEqual(back.networks, s.networks);
+  assert.equal(back.bundles.length, 0);
+  // A link with every network off and no bundles has nothing to show.
+  const none = sanitizeState({ networks: { MTN: false, Airtel: false, Glo: false, T2: false } });
+  assert.equal(decodeShare(encodeShare(none)), null);
+});

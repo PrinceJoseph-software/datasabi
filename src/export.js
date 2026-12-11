@@ -17,7 +17,7 @@ function cell(value) {
 export function toCSV(ranked, { periodDays, dailyUseGB = 0 } = {}) {
   const withUse = dailyUseGB > 0;
   const head = [
-    'Rank', 'Bundle', 'Price (NGN)', 'Data (GB)', 'Validity (days)',
+    'Rank', 'Network', 'Bundle', 'Price (NGN)', 'Data (GB)', 'Validity (days)',
     'Cost per GB (NGN)', 'Cost per day (NGN)', 'Data per day (GB)',
   ];
   if (withUse) {
@@ -29,7 +29,7 @@ export function toCSV(ranked, { periodDays, dailyUseGB = 0 } = {}) {
 
   const lines = [head.map(cell).join(',')];
   ranked.forEach((r, i) => {
-    const row = [i + 1, r.name || '', r.price, r.sizeGB, r.days, r.costPerGB, r.costPerDay, r.gbPerDay];
+    const row = [i + 1, r.network || 'Your bundle', r.name || '', r.price, r.sizeGB, r.days, r.costPerGB, r.costPerDay, r.gbPerDay];
     if (withUse) {
       row.push(
         r.period.totalCost, r.period.purchases, r.period.lastsDays,

@@ -1,31 +1,34 @@
-# Dataer
+# DataSabi
 
-**Which data bundle is actually the best deal?**
+**Which Nigerian data plan is really cheapest for you?**
 
-Dataer compares mobile data bundles by what you really pay: per GB, per day, and for a whole month of *your* usage. The biggest bundle isn't always the cheapest one. Sometimes the data expires before you can use it. Sometimes a "cheap" bundle runs out in four days and you end up buying it eight times.
+DataSabi (formerly Dataer) compares mobile data plans by what you really pay: per GB, per day, and for a whole month of *your* usage. The biggest bundle isn't always the cheapest one. Sometimes the data expires before you can use it. Sometimes a "cheap" bundle runs out in four days and you end up buying it eight times.
 
 Free, no sign-up, and it runs entirely in your browser.
 
 Built in public as **ByteDrop Episode 1**.
 
 <p align="center">
-  <img src="docs/screenshot.png" alt="Dataer ranking four example bundles by 30-day cost" width="360">
+  <img src="docs/screenshot.png" alt="DataSabi ranking Nigerian data plans by 30-day cost" width="360">
 </p>
 
 ---
 
 ## Features
 
-- **Compare any bundles.** Enter the price, data size (MB or GB) and validity for as many bundles as you like.
-- **Price per GB, per day, and data per day** for every bundle.
-- **Monthly cost for your usage.** Add how much data you use per day, and Dataer works out what each bundle costs over 30 days, including buying it again whenever it runs out.
-- **Warnings that matter.** It tells you when the data will run out before the validity ends, and how much data expires unused each time.
-- **Private by design.** No accounts, no analytics, no server. Your bundles are saved only in your own browser.
-- **Works on any phone.** Mobile-first layout, no install needed.
+- **Nigerian plans built in.** 17 popular MTN, Airtel, Glo and T2 (formerly 9mobile) plans, each with its price and a "last checked" date. Turn networks on or off.
+- **Your own bundles too.** Add, edit and remove any bundle, with undo.
+- **Cost for your usage.** Pick a daily use (or type your own, per day or per month) and a period of 7, 14, 30 or 90 days. DataSabi works out what each plan costs, including buying it again whenever it runs out.
+- **Warnings that matter.** It tells you when the data runs out before the validity ends, and how much data expires unused.
+- **Tariffs explained.** Short notes on special tariffs such as MTN mPulse (for ages 9–15) and out-of-bundle rates.
+- **Share and export.** Share a comparison as a link, or download it as CSV.
+- **Private by design.** No accounts, no analytics, no server. Everything stays in your own browser.
+
+Prices change often. Always confirm a plan on your network (for example by dialling *312# on MTN) before you buy.
 
 ## How it works
 
-Dataer answers two questions.
+DataSabi answers two questions.
 
 ### 1. Which bundle gives me the most data for my money?
 
@@ -42,16 +45,16 @@ Sizes in MB are converted using **1 GB = 1,024 MB**.
 
 Price per GB alone can mislead. A 25 GB monthly bundle is cheap per GB, but if you only use 300 MB a day, much of it will expire.
 
-When you enter your daily usage, Dataer simulates **30 days** with each bundle:
+When you enter your daily usage, DataSabi simulates your chosen period (30 days by default) with each bundle:
 
 1. **How long does one purchase last?** A bundle ends at whichever comes first:
    - the validity runs out, or
    - the data runs out (`data ÷ daily use`).
-2. **How many times do you buy it in 30 days?** `purchases = ⌈30 ÷ days it lasts⌉`
+2. **How many times do you buy it?** `purchases = ⌈period ÷ days it lasts⌉`. If one purchase lasts longer than the period, you pay a proportional share.
 3. **What does that cost?** `total = purchases × price`
 4. **What is wasted?** If the validity ends first, the leftover data (`data − daily use × validity`) expires unused.
 
-Bundles are then ranked by **total 30-day cost**, cheapest first. Ties are broken by price per GB.
+Bundles are then ranked by **total cost for the period**, cheapest first. Ties are broken by price per GB.
 
 **Example:** at 800 MB a day, a 10 GB / 30-day bundle runs out after about 12.8 days, so you'd buy it 3 times in a month. A 25 GB / 30-day bundle lasts the full month with data left over. The bigger bundle wins, even though it costs more upfront.
 
@@ -66,16 +69,23 @@ Bundles are then ranked by **total 30-day cost**, cheapest first. Ties are broke
 ```
 index.html          Page layout
 src/calc.js         All calculations, pure functions with no DOM access
-src/app.js          UI: form handling, rendering, saving to localStorage
+src/plans.js        Nigerian network plans and tariff notes
+src/state.js        Saving, loading and share links
+src/format.js       Number, money and size formatting
+src/export.js       CSV export
+src/app.js          UI: rendering, motion, forms and dialogs
 src/styles.css      Styles
-tests/calc.test.js  Unit tests for the calculations
+assets/             Logo and self-hosted Plus Jakarta Sans font (OFL)
+tests/              Unit tests (npm test)
+e2e/                Browser tests (npm run test:e2e)
+scripts/serve.js    Small local server
 ```
 
 The calculation logic is kept separate from the UI on purpose, so every number the app shows can be tested on its own.
 
 ## Running locally
 
-No build step and no dependencies. You need [Node.js](https://nodejs.org) 18 or newer only for the tests and the local server.
+No build step and no dependencies. You need [Node.js](https://nodejs.org) 20 or newer only for the tests and the local server.
 
 ```bash
 git clone https://github.com/PrinceJoseph-software/Dataer.git
@@ -91,21 +101,20 @@ npm test
 
 ## Deploying
 
-Dataer is a static site. On [Vercel](https://vercel.com), import the repository and deploy with the default settings: no framework, no build command, output directory set to the project root. Any static host (GitHub Pages, Netlify, Cloudflare Pages) also works.
+DataSabi is a static site. On [Vercel](https://vercel.com), import the repository and deploy with the default settings: no framework, no build command, output directory set to the project root. Any static host (GitHub Pages, Netlify, Cloudflare Pages) also works.
 
 ## Privacy
 
 - No accounts and no sign-up.
 - No analytics, cookies or third-party scripts.
-- Nothing is sent to a server. Your bundles and daily usage are stored in your browser's `localStorage` on your device only. Clear them any time with **Clear all**.
+- Nothing is sent to a server. Your bundles and daily usage are stored in your browser's `localStorage` on your device only. Remove them any time with **Remove my bundles**.
 
 ## Contributing
 
 Issues and pull requests are welcome. Ideas that fit the tool:
 
-- Sharing a comparison by link
+- Keeping the built-in plan prices up to date (edit `src/plans.js` and `LAST_CHECKED`)
 - Support for bundles with bonus or night-time data
-- Different comparison periods (7, 14 or 30 days)
 
 Please keep it small, fast and free of tracking.
 

@@ -1,6 +1,8 @@
 // End-to-end tests: drive the real app in Chromium.
 //   npm run test:e2e
 // Needs Playwright with Chromium (npm i -D playwright && npx playwright install chromium).
+// Most tests run with reduced motion so figures are final immediately;
+// one test runs with full motion to check the animations themselves.
 
 import { test, before, after, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
@@ -21,13 +23,17 @@ before(async () => {
 });
 after(async () => { await browser.close(); server.close(); });
 
+function watch(p) {
+  p.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
+  p.on('console', (m) => { if (m.type() === 'error') problems.push(`console: ${m.text()}`); });
+}
+
 beforeEach(async () => {
-  context = await browser.newContext({ acceptDownloads: true });
+  context = await browser.newContext({ acceptDownloads: true, reducedMotion: 'reduce' });
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   page = await context.newPage();
   problems = [];
-  page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
-  page.on('console', (m) => { if (m.type() === 'error') problems.push(`console: ${m.text()}`); });
+  watch(page);
   await page.goto(base);
 });
 afterEach(async () => {
@@ -43,13 +49,66 @@ async function addBundle({ name = '', price, size, unit = 'GB', days }) {
   await page.fill('#f-days', String(days));
   await page.click('#submit');
 }
-const names = () => page.locator('#results .name').evaluateAll((n) => n.map((x) => x.firstChild.textContent));
+const names = () => page.locator('#results .r-name').evaluateAll((n) => n.map((x) => x.firstChild.textContent));
+const heroName = () => page.textContent('#hero .hero-name');
+const heroFigure = () => page.textContent('#hero .hero-figures .v');
+const rows = () => page.locator('#results li').count();
 
-test('empty state: guidance shown, actions disabled', async () => {
+test('first visit: every network ranked at 1 GB a day', async () => {
+  assert.equal(await rows(), 17);
+  assert.equal(await heroName(), 'Weekly 7GB');
+  assert.match(await page.textContent('#hero .hero-net'), /T2/);
+  assert.equal(await heroFigure(), '₦7,500');
+  assert.match(await page.textContent('#hero .hero-figures'), /5×/);
+  assert.equal(await page.locator('#hero .track-seg').count(), 5);
+  assert.equal(await page.locator('#hero .peek').count(), 2, 'runners-up peek out behind the best plan');
+  assert.equal(await page.getAttribute('.seg[data-use="1"]', 'aria-pressed'), 'true');
+  assert.match(await page.textContent('#checked-label'), /Prices checked 11 Dec 2026/);
+  assert.equal(await page.isDisabled('#share'), false);
+  assert.equal(await page.isVisible('#clear'), false, 'nothing of your own to remove yet');
+  assert.match(await page.textContent('#sum-count'), /17/);
+});
+
+test('network marks are asterisks, not dots', async () => {
+  const d = await page.getAttribute('#networks .net .mark path', 'd');
+  assert.match(d, /^M7 1\.6v10\.8/);
+  assert.equal(await page.locator('#networks .net').count(), 4);
+});
+
+test('networks: switching one off removes its plans; none shows guidance', async () => {
+  await page.click('#networks .net[data-network="T2"]');
+  assert.equal(await page.getAttribute('#networks .net[data-network="T2"]', 'aria-pressed'), 'false');
+  assert.equal(await rows(), 13);
+  assert.equal(await heroName(), 'Weekly 5.9GB', 'next best (Glo) moves up');
+  for (const id of ['MTN', 'Airtel', 'Glo']) await page.click(`#networks .net[data-network="${id}"]`);
+  assert.equal(await rows(), 0);
   assert.equal(await page.isVisible('#empty'), true);
   assert.equal(await page.isDisabled('#share'), true);
-  assert.equal(await page.isDisabled('#export'), true);
-  assert.equal(await page.isVisible('#clear'), false);
+  await page.click('#all-networks');
+  assert.equal(await rows(), 17);
+});
+
+test('usage presets, exact amounts and monthly totals', async () => {
+  await page.click('.seg[data-use="4"]');
+  assert.match(await page.textContent('#mode-note'), /at 4 GB a day/);
+  assert.equal(await page.getAttribute('.seg[data-use="4"]', 'aria-pressed'), 'true');
+  await page.fill('#daily-use', '24');
+  await page.selectOption('#daily-unit', 'GBM');
+  // 24 GB a month = 0.8 GB a day = 819 MB a day (1 GB = 1,024 MB).
+  assert.match(await page.textContent('#mode-note'), /819 MB a day/);
+  assert.equal(await page.locator('.seg[aria-pressed="true"]').count(), 0);
+  await page.fill('#daily-use', '-3');
+  assert.equal(await page.isVisible('#e-use'), true);
+  assert.match(await page.textContent('#mode-note'), /price per GB/, 'invalid use falls back safely');
+  assert.match(await page.textContent('#hero .hero-figures'), /Price per GB/);
+});
+
+test('period switch changes the comparison window', async () => {
+  await page.click('#period label:has-text("7 days")');
+  assert.match(await page.textContent('#mode-note'), /over 7 days/);
+  assert.match(await page.textContent('#chart-title'), /Cost for 7 days/);
+  await page.keyboard.press('ArrowRight');
+  assert.match(await page.textContent('#mode-note'), /over 14 days/, 'radio group works by keyboard');
 });
 
 test('validation: each bad field is flagged and focused', async () => {
@@ -64,201 +123,175 @@ test('validation: each bad field is flagged and focused', async () => {
   await page.fill('#f-size', '1'); await page.fill('#f-days', '1.5');
   await page.click('#submit');
   assert.match(await page.textContent('#e-days'), /whole number/);
-  assert.equal(await page.locator('#results li').count(), 0);
+  assert.equal(await rows(), 17);
 });
 
-test('add bundles: ranked by price per GB, best marked, MB converted', async () => {
-  await addBundle({ name: 'Small', price: 500, size: 512, unit: 'MB', days: 7 });
-  await addBundle({ name: 'Big', price: 4000, size: 10, days: 30 });
-  assert.deepEqual(await names(), ['Big', 'Small']);
-  assert.match(await page.textContent('#results li.best'), /Best value/);
-  assert.match(await page.textContent('#results li:nth-child(2) .sub'), /512 MB/);
-  assert.match(await page.textContent('#mode-note'), /price per GB/);
-  assert.equal(await page.locator('#chart .bar-row').count(), 2);
-  assert.equal(await page.isVisible('#summary'), true);
-  assert.equal(await page.evaluate(() => document.activeElement.id), 'f-name', 'focus returns to the form');
-});
+test('your own bundle joins the ranking and can be edited, removed and restored', async () => {
+  await addBundle({ name: 'Promo 30GB', price: 5000, size: 30, days: 30 });
+  assert.equal(await rows(), 18);
+  assert.equal(await heroName(), 'Promo 30GB', 'a better deal takes the top spot');
+  assert.match(await page.textContent('#hero .hero-net'), /Your bundle/);
+  assert.match(await page.textContent('#submit'), /Added/, 'button confirms in place');
+  assert.equal(await page.isVisible('#clear'), true);
+  assert.equal(await page.locator('#results .r-actions').count(), 1, 'only your own bundles are editable');
 
-test('daily use: re-ranks by period cost, warns about waste and running out', async () => {
-  await page.click('#example');
-  await page.fill('#daily-use', '800');
-  assert.match(await page.textContent('#mode-note'), /over 30 days at 800 MB a day/);
-  assert.equal((await names())[0], 'Example: Monthly 25GB');
-  assert.match(await page.textContent('#sum-best'), /Monthly 25GB/);
-  assert.match(await page.textContent('#sum-save'), /1,000/);
-  const monthly10 = page.locator('#results li', { hasText: 'Monthly 10GB' });
-  assert.match(await monthly10.textContent(), /data runs out after 12\.8 days/);
-  assert.match(await monthly10.textContent(), /3×/);
-  const q = page.locator('#results li', { hasText: '90-day 40GB' });
-  assert.match(await q.textContent(), /share used in the period/);
-});
-
-test('daily use: monthly unit and invalid input', async () => {
-  await page.click('#example');
-  await page.fill('#daily-use', '24');
-  await page.selectOption('#daily-unit', 'GBM');
-  // 24 GB a month = 0.8 GB a day = 819 MB a day (1 GB = 1,024 MB).
-  assert.match(await page.textContent('#mode-note'), /819 MB a day/);
-  await page.fill('#daily-use', '-3');
-  assert.equal(await page.isVisible('#e-use'), true);
-  assert.match(await page.textContent('#mode-note'), /price per GB/, 'invalid use falls back safely');
-});
-
-test('period switch changes the comparison window', async () => {
-  await page.click('#example');
-  await page.fill('#daily-use', '800');
-  await page.click('#period label:has-text("7 days")');
-  assert.match(await page.textContent('#mode-note'), /over 7 days/);
-  assert.match(await page.textContent('#chart-title'), /Cost for 7 days/);
-  await page.keyboard.press('ArrowRight');
-  assert.match(await page.textContent('#mode-note'), /over 14 days/, 'radio group works by keyboard');
-});
-
-test('edit: loads the bundle, saves changes, can be undone or cancelled', async () => {
-  await addBundle({ name: 'A', price: 1000, size: 2, days: 30 });
-  await page.click('button[aria-label="Edit A"]');
-  assert.equal(await page.textContent('#add-title'), 'Edit bundle');
-  assert.equal(await page.inputValue('#f-price'), '1000');
-  await page.fill('#f-name', 'A2');
-  await page.fill('#f-price', '900');
+  await page.click('button[aria-label="Edit Promo 30GB"]');
+  assert.equal(await page.textContent('#add-title'), 'Edit your bundle');
+  assert.equal(await page.inputValue('#f-price'), '5000');
+  await page.fill('#f-price', '9000');
   await page.click('#submit');
-  assert.deepEqual(await names(), ['A2']);
-  assert.match(await page.textContent('#results .sub'), /900/);
-  assert.equal(await page.locator('#results li').count(), 1, 'edit does not add a copy');
+  assert.equal(await rows(), 18, 'edit does not add a copy');
+  assert.notEqual(await heroName(), 'Promo 30GB', 'now too dear to win');
   await page.click('.toast-action');
-  assert.deepEqual(await names(), ['A']);
-  await page.click('button[aria-label="Edit A"]');
-  await page.click('#cancel-edit');
-  assert.equal(await page.textContent('#add-title'), 'Add a bundle');
-  assert.equal(await page.inputValue('#f-price'), '');
+  assert.equal(await heroName(), 'Promo 30GB', 'undo restores the edit');
+
+  await page.click('button[aria-label="Remove Promo 30GB"]');
+  assert.equal(await rows(), 17);
+  await page.click('.toast-action');
+  assert.equal(await rows(), 18);
+  await page.click('#clear');
+  assert.equal(await rows(), 17);
+  await page.click('.toast-action');
+  assert.equal(await rows(), 18);
 });
 
-test('edit: a bundle under 1 GB is loaded back in MB', async () => {
+test('edit: a bundle under 1 GB is loaded back in MB; cancel resets', async () => {
   await addBundle({ name: 'Tiny', price: 100, size: 250, unit: 'MB', days: 1 });
   await page.click('button[aria-label="Edit Tiny"]');
   assert.equal(await page.inputValue('select[name=unit]'), 'MB');
   assert.equal(await page.inputValue('#f-size'), '250');
+  await page.click('#cancel-edit');
+  assert.equal(await page.textContent('#add-title'), "Add a bundle that isn't listed");
+  assert.equal(await page.inputValue('#f-price'), '');
 });
 
-test('remove and clear all can be undone', async () => {
-  await page.click('#example');
-  await page.click('button[aria-label="Remove Example: Daily 1GB"]');
-  assert.equal(await page.locator('#results li').count(), 4);
-  await page.click('.toast-action');
-  assert.equal(await page.locator('#results li').count(), 5);
-  await page.click('#clear');
-  assert.equal(await page.isVisible('#empty'), true);
-  await page.click('.toast-action');
-  assert.equal(await page.locator('#results li').count(), 5);
-});
-
-test('saved on this device: survives a reload, including settings', async () => {
+test('saved on this device: bundles, usage, period and networks survive a reload', async () => {
   await addBundle({ name: 'Keep me', price: 1000, size: 2, days: 30 });
-  await page.fill('#daily-use', '1.5');
-  await page.selectOption('#daily-unit', 'GB');
+  await page.click('.seg[data-use="2"]');
   await page.click('#period label:has-text("90 days")');
+  await page.click('#networks .net[data-network="Airtel"]');
   await page.reload();
-  assert.deepEqual(await names(), ['Keep me']);
-  assert.equal(await page.inputValue('#daily-use'), '1.5');
-  assert.equal(await page.inputValue('#daily-unit'), 'GB');
+  assert.ok((await names()).includes('Keep me'));
+  assert.equal(await page.getAttribute('.seg[data-use="2"]', 'aria-pressed'), 'true');
   assert.equal(await page.isChecked('#period input[value="90"]'), true);
+  assert.equal(await page.getAttribute('#networks .net[data-network="Airtel"]', 'aria-pressed'), 'false');
 });
 
 test('corrupt saved data does not break the app', async () => {
-  await page.evaluate(() => localStorage.setItem('dataer:v1', '{"bundles":[{"price":"x"},{"name":"ok","price":5,"sizeGB":1,"days":1}],"nextId":"bad"}'));
+  await page.evaluate(() => localStorage.setItem('dataer:v1', '{"bundles":[{"price":"x"},{"name":"ok","price":5,"sizeGB":1,"days":1}],"nextId":"bad","networks":"nope"}'));
   await page.reload();
-  assert.deepEqual(await names(), ['ok']);
+  assert.ok((await names()).includes('ok'));
+  assert.equal(await rows(), 18);
   await page.click('button[aria-label="Remove ok"]');
-  assert.equal(await page.locator('#results li').count(), 0, 'repaired ids can be removed');
+  assert.equal(await rows(), 17, 'repaired ids can be removed');
 });
 
 test('share link: copied, opened elsewhere, and asks before replacing', async () => {
-  await page.click('#example');
-  await page.fill('#daily-use', '800');
+  await addBundle({ name: 'Shared deal', price: 2000, size: 10, days: 30 });
+  await page.click('#networks .net[data-network="MTN"]');
   await page.click('#share');
   const url = await page.evaluate(() => navigator.clipboard.readText());
   assert.match(url, /#c=[A-Za-z0-9_-]+$/);
-  assert.equal(url.includes('Example'), false, 'data is encoded, not plain text');
+  assert.equal(url.includes('Shared'), false, 'data is encoded, not plain text');
 
-  // Fresh browser with nothing saved: opens straight away.
-  const other = await browser.newContext();
+  const other = await browser.newContext({ reducedMotion: 'reduce' });
   const p2 = await other.newPage();
+  watch(p2);
   await p2.goto(url);
-  assert.equal(await p2.locator('#results li').count(), 5);
-  assert.equal(await p2.inputValue('#daily-use'), '800');
+  assert.equal(await p2.locator('#results li').count(), 12, '11 non-MTN plans + 1 own bundle');
+  assert.equal(await p2.getAttribute('#networks .net[data-network="MTN"]', 'aria-pressed'), 'false');
   assert.equal(new URL(p2.url()).hash, '', 'hash is removed after loading');
 
-  // Someone with their own bundles is asked first.
   await p2.evaluate(() => localStorage.setItem('dataer:v1', JSON.stringify({ bundles: [{ name: 'Mine', price: 1, sizeGB: 1, days: 1 }] })));
   await p2.goto(url.replace('#', '?again#'));
   assert.equal(await p2.isVisible('#share-banner'), true);
   await p2.click('#share-dismiss');
-  assert.equal(await p2.locator('#results li').count(), 1);
+  assert.ok((await p2.locator('#results .r-name').allTextContents()).some((t) => t.startsWith('Mine')));
   await p2.goto(url.replace('#', '?third#'));
   await p2.click('#share-accept');
-  assert.equal(await p2.locator('#results li').count(), 5);
+  assert.ok((await p2.locator('#results .r-name').allTextContents()).some((t) => t.startsWith('Shared deal')));
   await other.close();
 });
 
 test('damaged share link is ignored with a message', async () => {
   await page.goto(`${base}?x#c=bm90LXZhbGlk`);
   assert.match(await page.textContent('#toasts'), /damaged/);
-  assert.equal(await page.isVisible('#empty'), true);
+  assert.equal(await rows(), 17);
 });
 
-test('export CSV downloads the ranked comparison', async () => {
-  await page.click('#example');
-  await page.fill('#daily-use', '800');
+test('export CSV downloads the ranked comparison with networks', async () => {
   const [download] = await Promise.all([page.waitForEvent('download'), page.click('#export')]);
-  assert.match(download.suggestedFilename(), /^dataer-comparison-\d{4}-\d{2}-\d{2}\.csv$/);
-  const text = await readFile(await download.path(), 'utf8');
-  const lines = text.trim().split('\r\n');
-  assert.equal(lines.length, 6);
-  assert.match(lines[1], /^1,Example: Monthly 25GB,6500,/);
+  assert.match(download.suggestedFilename(), /^datasabi-comparison-\d{4}-\d{2}-\d{2}\.csv$/);
+  const lines = (await readFile(await download.path(), 'utf8')).trim().split('\r\n');
+  assert.equal(lines.length, 18);
+  assert.match(lines[0], /^Rank,Network,Bundle/);
+  assert.match(lines[1], /^1,T2,Weekly 7GB,1500,/);
 });
 
-test('help dialog opens, traps focus and closes with Escape', async () => {
+test('help and tariff dialogs open and close', async () => {
   await page.click('#help-open');
-  assert.equal(await page.isVisible('#help'), true);
   assert.match(await page.textContent('#help'), /whichever comes first/);
   await page.keyboard.press('Escape');
   assert.equal(await page.isVisible('#help'), false);
-  await page.click('#help-open');
-  await page.click('#help [data-close]');
-  assert.equal(await page.isVisible('#help'), false);
+  await page.click('#tariffs-open');
+  const t = await page.textContent('#tariffs');
+  for (const word of ['mPulse', 'Kids 9–15', 'XtraValue', 'Unlimited Ultra', '3.07']) assert.ok(t.includes(word), word);
+  await page.click('#tariffs [data-close]');
+  assert.equal(await page.isVisible('#tariffs'), false);
+  await page.click('[data-open="tariffs"]');
+  assert.equal(await page.isVisible('#tariffs'), true, 'opens from the facts section too');
 });
 
 test('names are shown as text, never run as HTML', async () => {
   await addBundle({ name: '<img src=x onerror="window.hacked=1">', price: 10, size: 1, days: 1 });
   assert.equal(await page.evaluate(() => window.hacked), undefined);
   assert.equal(await page.locator('#results img').count(), 0);
-  assert.match(await page.textContent('#results .name'), /<img/);
+  assert.ok((await names()).some((n) => n.includes('<img')));
 });
 
 test('keyboard only: add a bundle with Tab and Enter', async () => {
   await page.focus('#f-name');
   await page.keyboard.type('Keys');
-  for (const v of ['1000', '2']) { await page.keyboard.press('Tab'); await page.keyboard.type(v); }
-  await page.keyboard.press('Tab'); // unit select
-  await page.keyboard.press('Tab');
-  await page.keyboard.type('30');
+  await page.keyboard.press('Tab'); await page.keyboard.type('1000');
+  await page.keyboard.press('Tab'); await page.keyboard.type('30');
+  await page.keyboard.press('Tab'); await page.keyboard.type('2');
   await page.keyboard.press('Enter');
-  assert.deepEqual(await names(), ['Keys']);
+  assert.ok((await names()).includes('Keys'));
 });
 
-test('no horizontal overflow on a small phone', async () => {
-  await page.setViewportSize({ width: 320, height: 640 });
-  await page.click('#example');
-  await page.fill('#daily-use', '800');
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  assert.equal(overflow, 0);
+test('no horizontal overflow on small phones', async () => {
+  for (const width of [320, 360, 390]) {
+    await page.setViewportSize({ width, height: 700 });
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    assert.equal(overflow, 0, `${width}px`);
+  }
+});
+
+test('full motion: content reveals, figures count up and settle', async () => {
+  const ctx = await browser.newContext({ reducedMotion: 'no-preference' });
+  const p = await ctx.newPage();
+  watch(p);
+  await p.goto(base);
+  await p.waitForFunction(() => document.body.classList.contains('is-ready'));
+  await p.click('.seg[data-use="2"]');
+  // Mid-tween the figure is moving; after the tween it lands on the exact value.
+  await p.waitForTimeout(1200);
+  const v = await p.textContent('#hero .hero-figures .v');
+  const expected = await p.evaluate(async () => {
+    const { rankBundles } = await import('./src/calc.js');
+    const { PLANS } = await import('./src/plans.js');
+    return rankBundles(PLANS, { dailyUseGB: 2, periodDays: 30 })[0].period.totalCost;
+  });
+  assert.equal(v, `₦${expected.toLocaleString('en-NG')}`);
+  const opacity = await p.evaluate(() => getComputedStyle(document.querySelector('h1')).opacity);
+  assert.equal(opacity, '1');
+  await ctx.close();
 });
 
 for (const scheme of ['light', 'dark']) {
   test(`accessibility: no axe violations (${scheme})`, async () => {
-    await page.emulateMedia({ colorScheme: scheme });
-    await page.click('#example');
-    await page.fill('#daily-use', '800');
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
+    await addBundle({ name: 'Mine', price: 1000, size: 2, days: 30 });
     await page.click('#submit'); // show validation errors too
     // The page's CSP (rightly) blocks injected <script> tags; evaluate runs outside it.
     await page.evaluate(AXE);
