@@ -7,6 +7,7 @@ import {
   encodeShare, decodeShare, shareFromHash, MAX_BUNDLES, STORAGE_KEY,
 } from './state.js';
 import { toCSV } from './export.js';
+import { startTour, tourSeen, markTourSeen } from './tour.js';
 import { NETWORKS, NETWORK_IDS, TARIFFS, LAST_CHECKED, OUT_OF_BUNDLE_NAIRA_PER_MB, catalogueFor, networkById } from './plans.js';
 
 const $ = (id) => document.getElementById(id);
@@ -70,6 +71,7 @@ function svg(viewBox, className, paths) {
 const ICONS = {
   edit: ['M4 14.5V16h1.5l8.4-8.4-1.5-1.5L4 14.5zM12.4 6.1l1.5 1.5 1.3-1.3a1 1 0 0 0 0-1.5l-.1-.1a1 1 0 0 0-1.4 0l-1.3 1.4z'],
   remove: ['M5 6h10M8 6V4.5h4V6m-6 0 .7 9.5h6.6L14 6'],
+  close: ['m5.5 5.5 9 9M14.5 5.5l-9 9'],
 };
 function icon(name) { return svg('0 0 20 20', 'icon', ICONS[name]); }
 
@@ -118,20 +120,29 @@ function countTo(node, value, format = formatMoney) {
 
 // ---------- toasts ----------
 
-function toast(message, { undo } = {}) {
+function toast(message, { undo, action, onDismiss, duration } = {}) {
   const node = el('div', 'toast night');
   node.setAttribute('role', 'status');
   node.append(el('span', '', message));
   let timer;
   const close = () => { clearTimeout(timer); node.remove(); };
-  if (undo) {
-    const btn = el('button', 'toast-action', 'Undo');
+  const act = undo ? { label: 'Undo', run: undo } : action;
+  if (act) {
+    const btn = el('button', 'toast-action', act.label);
     btn.type = 'button';
-    btn.addEventListener('click', () => { undo(); close(); });
+    btn.addEventListener('click', () => { close(); act.run(); });
     node.append(btn);
   }
+  if (onDismiss) {
+    const x = el('button', 'toast-close');
+    x.type = 'button';
+    x.setAttribute('aria-label', 'Dismiss');
+    x.append(icon('close'));
+    x.addEventListener('click', () => { close(); onDismiss(); });
+    node.append(x);
+  }
   els.toasts.replaceChildren(node);
-  timer = setTimeout(close, undo ? 8000 : 4000);
+  timer = setTimeout(close, duration ?? (act ? 8000 : 4000));
 }
 
 // ---------- data ----------
@@ -746,6 +757,45 @@ for (const d of [els.help, els.tariffs]) {
   });
 }
 
+// ---------- guided tour ----------
+
+function runTour() {
+  for (const d of [els.help, els.tariffs]) if (d.open) d.close();
+  els.toasts.replaceChildren();
+  startTour({ reducedMotion: !motionOK() });
+}
+document.addEventListener('click', (e) => { if (e.target.closest('[data-tour]')) runTour(); });
+
+/** First visit only: offer the tour, never force it. */
+function offerTour() {
+  if (tourSeen() || state.bundles.length || location.hash.startsWith('#c=')) return;
+  toast('New here? Take a 30-second tour.', {
+    action: { label: 'Start tour', run: runTour },
+    onDismiss: markTourSeen,
+    duration: 12000,
+  });
+}
+
+// ---------- install (PWA) ----------
+
+let installPrompt = null;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  installPrompt = e;
+  $('install').hidden = false;
+});
+$('install').addEventListener('click', async () => {
+  if (!installPrompt) return;
+  installPrompt.prompt();
+  await installPrompt.userChoice.catch(() => null);
+  installPrompt = null;
+  $('install').hidden = true;
+});
+window.addEventListener('appinstalled', () => { $('install').hidden = true; toast('DataSabi is installed. It works offline too.'); });
+if ('serviceWorker' in navigator && window.isSecureContext) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
+
 window.addEventListener('storage', (e) => {
   if (e.key !== STORAGE_KEY || !storage) return;
   state = loadState(storage);
@@ -806,3 +856,4 @@ if (!playSplash()) {
   (document.fonts?.ready ?? Promise.resolve()).then(() => requestAnimationFrame(ready));
   setTimeout(ready, 600);
 }
+setTimeout(offerTour, 1800);

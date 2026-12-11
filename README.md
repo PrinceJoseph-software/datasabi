@@ -74,8 +74,13 @@ src/state.js        Saving, loading and share links
 src/format.js       Number, money and size formatting
 src/export.js       CSV export
 src/app.js          UI: rendering, motion, forms and dialogs
+src/tour.js         The guided tour
+src/analytics.js    Cookieless visit counts (live site only)
+sw.js               Service worker for offline use
+manifest.webmanifest  PWA manifest
+privacy.html        Privacy policy
 src/styles.css      Styles
-assets/             Logo, network logos and self-hosted Plus Jakarta Sans font (OFL)
+assets/             Logo, app icons, social card, network logos and Plus Jakarta Sans (OFL)
 tests/              Unit tests (npm test)
 e2e/                Browser tests (npm run test:e2e)
 scripts/serve.js    Small local server
@@ -103,11 +108,19 @@ npm test
 
 DataSabi is a static site. On [Vercel](https://vercel.com), import the repository and deploy with the default settings: no framework, no build command, output directory set to the project root. Any static host (GitHub Pages, Netlify, Cloudflare Pages) also works.
 
+To see visitor numbers, turn on **Analytics** in the Vercel project. No package or build step is needed: `src/analytics.js` loads Vercel's script directly.
+
 ## Privacy
 
-- No accounts and no sign-up.
-- No analytics, cookies or third-party scripts.
-- Nothing is sent to a server. Your bundles and daily usage are stored in your browser's `localStorage` on your device only. Remove them any time with **Remove my bundles**.
+- No accounts, no cookies, no ads.
+- Your bundles and settings are stored in your browser's `localStorage` only. Remove them any time with **Remove my bundles**.
+- Share links keep the comparison after the `#`, which browsers never send to a server.
+- The deployed site counts anonymous page views with [Vercel Web Analytics](https://vercel.com/docs/analytics) (cookieless). The script only loads on the live site, never on localhost, and not at all when the browser sends Do Not Track or Global Privacy Control. Query strings and `#` fragments are removed before anything is sent (`src/analytics.js`, tested in `tests/analytics.test.js`).
+- Full policy: [privacy.html](privacy.html).
+
+## Install and offline use
+
+DataSabi is a Progressive Web App. After one visit it works with no data connection (`sw.js` serves a cached copy when the network is down or slower than 3 seconds, and always prefers the network so a new deploy shows at once). On Android, tap **Install app**. On iPhone, tap Share, then **Add to Home Screen**.
 
 ## Contributing
 

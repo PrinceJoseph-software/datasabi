@@ -3,13 +3,27 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <title>DataSabi: find the data plan that's really cheapest for you</title>
-  <meta name="description" content="Compare MTN, Airtel, Glo and T2 data plans by what a month of your own usage really costs. Free, no sign-up, runs in your browser.">
-  <meta name="theme-color" content="#E9E9EC" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#08080B" media="(prefers-color-scheme: dark)">
+  <meta name="description" content="Compare MTN, Airtel, Glo and T2 data plans by what a month of your own usage really costs. Free, no sign-up, works offline.">
+  <meta name="theme-color" content="#ECECEE" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#09090A" media="(prefers-color-scheme: dark)">
+  <link rel="canonical" href="https://datasabi-iota.vercel.app/">
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="apple-mobile-web-app-title" content="DataSabi">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="DataSabi">
+  <meta property="og:url" content="https://datasabi-iota.vercel.app/">
+  <meta property="og:title" content="DataSabi: which data plan is really cheapest for you?">
+  <meta property="og:description" content="Compare MTN, Airtel, Glo and T2 data plans by what a month of your own usage really costs. Free, no sign-up, works offline.">
+  <meta property="og:image" content="https://datasabi-iota.vercel.app/assets/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="DataSabi: Which data plan is really cheapest for you?">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="preload" href="assets/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="src/styles.css">
 </head>
@@ -27,6 +41,10 @@
         <span class="brand-name">DataSabi</span>
       </a>
       <nav class="topnav" aria-label="Main">
+        <button id="install" class="pill pill-ghost" type="button" hidden>
+          <svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><rect x="5" y="2.5" width="10" height="15" rx="2.5"/><path d="M10 6.5v6m0 0-2.5-2.5M10 12.5l2.5-2.5"/></svg>
+          <span>Install app</span>
+        </button>
         <button id="tariffs-open" class="pill pill-ghost" type="button" aria-haspopup="dialog">
           <svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><rect x="5" y="2.5" width="10" height="15" rx="2.5"/><path d="M8.5 14.5h3"/></svg>
           <span>Tariff plans</span>
@@ -63,7 +81,7 @@
         <p class="lead" data-reveal="2">The biggest bundle isn't always the best deal. DataSabi works out what every plan costs for a month of your own use, counting each time you'd have to buy again.</p>
 
         <div class="panel" data-reveal="3">
-          <div class="control">
+          <div class="control" id="use-section">
             <p class="control-label" id="use-label">Your data use</p>
             <div class="presets" role="group" aria-labelledby="use-label">
               <button class="seg" type="button" data-use="512" data-unit="MB">512 MB</button>
@@ -218,11 +236,39 @@
         </article>
       </div>
     </section>
+
+    <section class="how" aria-labelledby="how-title">
+      <p class="eyebrow">How it works</p>
+      <h2 id="how-title">Three taps to the right plan</h2>
+      <ol class="steps">
+        <li class="step"><span class="step-n">01</span><h3>Tell it your data use</h3><p>Pick a daily amount, or type your monthly total from your phone's settings.</p></li>
+        <li class="step"><span class="step-n">02</span><h3>Keep your networks</h3><p>Switch off any network with weak signal where you live or work.</p></li>
+        <li class="step"><span class="step-n">03</span><h3>See the real cost</h3><p>Every plan is costed for the whole month, counting each time you'd buy again, then ranked.</p></li>
+      </ol>
+    </section>
+
+    <section class="faq" aria-labelledby="faq-title">
+      <h2 id="faq-title">Questions</h2>
+      <details><summary>Are the prices live?</summary><p>No. They come from the networks' published plans and price guides, and each one shows when it was last checked. Prices change often, so confirm on your network (for example *312# on MTN) before you buy.</p></details>
+      <details><summary>Why isn't the biggest bundle always the cheapest?</summary><p>A big monthly bundle can leave data unused when it expires, and a cheap weekly bundle can run out in days so you buy it again and again. DataSabi counts both.</p></details>
+      <details><summary>Does it count night data and social bundles?</summary><p>No. Night-only, app-only and bonus data are left out, so plans are compared on data you can use any time. Add your own bundle if you want to compare a special offer.</p></details>
+      <details><summary>Can I use it offline or install it?</summary><p>Yes. After your first visit it works without data. On Android, tap <strong>Install app</strong> (or your browser menu, then Install). On iPhone, tap Share, then <strong>Add to Home Screen</strong>.</p></details>
+      <details><summary>Is my information private?</summary><p>Your bundles and settings stay in your browser. There are no accounts, cookies or ads. We count anonymous page visits to see whether DataSabi is useful. <a href="privacy.html">Read the privacy policy</a>.</p></details>
+    </section>
+
+    <section class="cta night" aria-labelledby="cta-title">
+      <span class="cta-ast"><svg class="ast" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 9.5v21M10.9 14.75l18.2 10.5M10.9 25.25l18.2-10.5"/></svg></span>
+      <h2 id="cta-title">Stop guessing. Sabi your data.</h2>
+      <div class="cta-actions">
+        <a class="pill pill-iris pill-lg" href="#use-section">Find my cheapest plan</a>
+        <button type="button" class="pill pill-ghost pill-lg" data-tour>Take the tour</button>
+      </div>
+    </section>
   </main>
 
   <footer class="foot">
-    <p>Runs entirely in your browser. No sign-up, no tracking. Your settings are saved only on this device.</p>
-    <p>Built for <a href="https://www.linkedin.com/in/nyobah-joseph-prince-462716311" rel="noopener noreferrer">#ByteDrop</a> · <a href="https://github.com/PrinceJoseph-software/Dataer" rel="noopener noreferrer">Source on GitHub</a></p>
+    <p>No sign-up, no cookies, no ads. Your bundles stay on this device. <a href="privacy.html">Privacy policy</a></p>
+    <p class="foot-links">Built for <a href="https://www.linkedin.com/in/nyobah-joseph-prince-462716311" rel="noopener noreferrer">#ByteDrop</a> <span aria-hidden="true"><svg class="ast" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 9.5v21M10.9 14.75l18.2 10.5M10.9 25.25l18.2-10.5"/></svg></span> <a href="https://github.com/PrinceJoseph-software/Dataer" rel="noopener noreferrer">Source on GitHub</a></p>
     <p>MTN, Airtel, Glo and T2 names and logos belong to their owners. DataSabi is independent and not affiliated with any network.</p>
   </footer>
 
@@ -255,7 +301,8 @@
         <li>Night-only, app-only, bonus and rollover data are not counted.</li>
       </ul>
       <h3>Your privacy</h3>
-      <p>Nothing is sent to a server. Settings are saved in this browser only. A share link carries the comparison inside the link itself.</p>
+      <p>Your bundles and settings are saved in this browser only. A share link carries the comparison inside the link itself. We count anonymous page visits (no cookies), and never the comparison in a link. <a href="privacy.html">Privacy policy</a></p>
+      <p><button type="button" class="link" data-tour>Take the guided tour</button></p>
     </div>
   </dialog>
 
@@ -272,6 +319,7 @@
     </div>
   </dialog>
 
+  <script type="module" src="src/analytics.js"></script>
   <script type="module" src="src/app.js"></script>
 </body>
 </html>

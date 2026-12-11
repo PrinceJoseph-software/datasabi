@@ -31,6 +31,8 @@ function watch(p) {
 beforeEach(async () => {
   context = await browser.newContext({ acceptDownloads: true, reducedMotion: 'reduce' });
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  // The first-visit tour offer has its own tests below; keep it out of the others.
+  await context.addInitScript(() => localStorage.setItem('datasabi:tour', 'seen'));
   page = await context.newPage();
   problems = [];
   watch(page);
@@ -301,3 +303,101 @@ for (const scheme of ['light', 'dark']) {
     assert.deepEqual(summary, []);
   });
 }
+
+// ---------- tour, PWA, privacy, analytics ----------
+
+async function freshPage(opts = {}) {
+  const ctx = await browser.newContext({ reducedMotion: 'reduce', ...opts });
+  const p = await ctx.newPage();
+  watch(p);
+  return { ctx, p };
+}
+
+test('first visit offers a tour; it walks every step and is not offered again', async () => {
+  const { ctx, p } = await freshPage();
+  await p.goto(base);
+  await p.waitForSelector('.toast-action', { timeout: 4000 });
+  assert.match(await p.textContent('#toasts'), /tour/i);
+  await p.click('.toast-action');
+  const card = p.locator('.tour-card');
+  assert.equal(await card.getAttribute('role'), 'dialog');
+  const titles = [];
+  for (let i = 0; i < 6; i++) {
+    titles.push(await p.textContent('#tour-title'));
+    assert.match(await p.textContent('.tour-count'), new RegExp(`${i + 1} of 6`));
+    await p.click('.tour-next');
+  }
+  assert.equal(titles.length, 6);
+  assert.equal(await p.locator('.tour').count(), 0, 'Done closes the tour');
+  await p.reload();
+  await p.waitForTimeout(2300);
+  assert.equal(await p.locator('.toast-action').count(), 0, 'offered only once');
+  await ctx.close();
+});
+
+test('tour: keyboard only (arrows, Tab stays inside, Esc closes and restores focus)', async () => {
+  await page.click('#help-open');
+  await page.click('#help [data-tour]');
+  await page.waitForSelector('.tour-card');
+  assert.equal(await page.evaluate(() => document.activeElement.classList.contains('tour-card')), true);
+  await page.keyboard.press('ArrowRight');
+  assert.match(await page.textContent('.tour-count'), /2 of 6/);
+  for (let i = 0; i < 6; i++) {
+    await page.keyboard.press('Tab');
+    assert.equal(await page.evaluate(() => !!document.activeElement.closest('.tour-card')), true, 'focus stays in the tour');
+  }
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('.tour').count(), 0);
+});
+
+test('accessibility: no axe violations with the tour open', async () => {
+  await page.click('.cta [data-tour]');
+  await page.waitForSelector('.tour-card');
+  await page.evaluate(AXE);
+  const result = await page.evaluate(() => window.axe.run(document.querySelector('.tour'), { resultTypes: ['violations'] }));
+  assert.deepEqual(result.violations.map((v) => v.id), []);
+});
+
+test('PWA: valid manifest, icons load, and it works offline after one visit', async () => {
+  const href = await page.getAttribute('link[rel=manifest]', 'href');
+  const manifest = await (await page.request.get(base + href)).json();
+  assert.equal(manifest.short_name, 'DataSabi');
+  assert.equal(manifest.display, 'standalone');
+  assert.ok(manifest.icons.some((i) => i.sizes === '512x512' && i.purpose === 'maskable'));
+  for (const i of manifest.icons) assert.equal((await page.request.get(base + i.src)).status(), 200, i.src);
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.reload(); // now controlled by the service worker
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await context.setOffline(true);
+  await page.reload();
+  assert.equal(await heroName(), 'Weekly 7GB', 'the app runs with no connection');
+  await context.setOffline(false);
+});
+
+test('privacy policy: linked from the footer, loads cleanly, passes axe', async () => {
+  await page.click('.foot a[href="privacy.html"]');
+  await page.waitForURL(/privacy\.html$/);
+  assert.match(await page.textContent('h1'), /Your data plans are your business/);
+  assert.match(await page.textContent('main'), /no cookies/i);
+  await page.evaluate(AXE);
+  const result = await page.evaluate(() => window.axe.run(document, { resultTypes: ['violations'] }));
+  assert.deepEqual(result.violations.map((v) => v.id), []);
+});
+
+test('analytics never loads on localhost', async () => {
+  const seen = [];
+  page.on('request', (r) => { if (r.url().includes('/_vercel/')) seen.push(r.url()); });
+  await page.reload();
+  await page.waitForTimeout(500);
+  assert.deepEqual(seen, []);
+  assert.equal(await page.evaluate(() => typeof window.va), 'undefined');
+});
+
+test('landing sections: steps, FAQ and call to action', async () => {
+  assert.equal(await page.locator('.steps .step').count(), 3);
+  assert.ok(await page.locator('.faq details').count() >= 5);
+  await page.click('.faq summary >> nth=0');
+  assert.equal(await page.locator('.faq details >> nth=0').getAttribute('open'), '');
+  await page.click('.cta a[href="#use-section"]');
+  assert.match(page.url(), /#use-section$/);
+});

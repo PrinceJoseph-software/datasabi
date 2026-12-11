@@ -1,0 +1,18 @@
+{
+  "name": "DataSabi: Nigerian data plan checker",
+  "short_name": "DataSabi",
+  "description": "Find the MTN, Airtel, Glo or T2 data plan that's really cheapest for how you use data.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ECECEE",
+  "theme_color": "#ECECEE",
+  "categories": ["utilities", "finance"],
+  "icons": [
+    { "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
