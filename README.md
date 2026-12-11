@@ -13,7 +13,9 @@ Free, no sign-up, and it runs entirely in your browser. Open source under the MI
 Built in public as **ByteDrop Episode 1**. Watch the [55-second promo](docs/demo/datasabi-promo.mp4).
 
 <p align="center">
-  <img src="docs/screenshot.png" alt="DataSabi ranking Nigerian data plans by 30-day cost" width="360">
+  <img src="docs/screenshot.png" alt="DataSabi on a phone: the question 'Which data plan is really cheapest for you?' above the data use and compare-over controls" width="300">
+  &nbsp;
+  <img src="docs/screenshot-results.png" alt="DataSabi on a phone: plans ranked by 30-day cost, with T2 Weekly 7GB marked best value at ₦7,500" width="300">
 </p>
 
 ---
