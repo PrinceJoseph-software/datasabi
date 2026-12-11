@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dataer: data bundle value checker</title>
+  <meta name="description" content="Compare mobile data bundles by what you really pay per GB, per day, and for a month of your own usage. Free, no sign-up, runs in your browser.">
+  <meta name="theme-color" content="#0B1B34">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230B1B34'/><path d='M8 22h4v-6H8zm6 0h4V12h-4zm6 0h4V8h-4z' fill='%2322C55E'/></svg>">
+  <link rel="stylesheet" href="src/styles.css">
+</head>
+<body>
+  <header class="top">
+    <div class="wrap">
+      <h1>Dataer</h1>
+      <p class="tag">Which data bundle is actually the best deal?</p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="card" aria-labelledby="add-title">
+      <h2 id="add-title">1. Add the bundles you're comparing</h2>
+      <p class="hint">Copy them from your network's menu or app. Add as many as you like.</p>
+
+      <form id="bundle-form" novalidate>
+        <div class="grid">
+          <label class="field span-2">
+            <span>Name <em>(optional)</em></span>
+            <input name="name" type="text" maxlength="40" placeholder="e.g. Monthly 10GB" autocomplete="off">
+          </label>
+          <label class="field">
+            <span>Price (₦)</span>
+            <input name="price" type="number" inputmode="decimal" min="0" step="any" placeholder="3500" required>
+          </label>
+          <div class="field">
+            <span>Data</span>
+            <div class="joined">
+              <input name="size" type="number" inputmode="decimal" min="0" step="any" placeholder="10" required aria-label="Data size">
+              <select name="unit" aria-label="Data unit">
+                <option>GB</option>
+                <option>MB</option>
+              </select>
+            </div>
+          </div>
+          <label class="field">
+            <span>Valid for (days)</span>
+            <input name="days" type="number" inputmode="numeric" min="1" step="1" placeholder="30" required>
+          </label>
+          <div class="field action">
+            <button type="submit" class="btn">Add bundle</button>
+          </div>
+        </div>
+        <p id="form-error" class="error" role="alert" hidden></p>
+      </form>
+    </section>
+
+    <section class="card" aria-labelledby="use-title">
+      <h2 id="use-title">2. How much data do you use? <em>(optional)</em></h2>
+      <p class="hint">Add this to see what each bundle would cost you over a month, including buying it again when it runs out.</p>
+      <div class="use-row">
+        <div class="joined">
+          <input id="daily-use" type="number" inputmode="decimal" min="0" step="any" placeholder="e.g. 500" aria-label="Daily data use">
+          <select id="daily-unit" aria-label="Daily use unit">
+            <option>MB</option>
+            <option>GB</option>
+          </select>
+        </div>
+        <span class="per">per day</span>
+      </div>
+    </section>
+
+    <section aria-labelledby="results-title">
+      <div class="results-head">
+        <h2 id="results-title">3. Best value first</h2>
+        <button id="clear" class="link" type="button" hidden>Clear all</button>
+      </div>
+      <p id="mode-note" class="hint"></p>
+      <ol id="results" class="results"></ol>
+      <div id="empty" class="empty">
+        <p>No bundles yet. Add two or more above to compare them.</p>
+        <button id="example" class="link" type="button">Try it with example numbers</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrap foot">
+    <p>Runs entirely in your browser. No sign-up, no tracking. Your bundles are saved only on this device.</p>
+    <p>Built for <a href="https://www.linkedin.com/in/nyobah-joseph-prince-462716311">#ByteDrop</a> · <a href="https://github.com/PrinceJoseph-software/Dataer">Source on GitHub</a></p>
+  </footer>
+
+  <script type="module" src="src/app.js"></script>
+</body>
+</html>
