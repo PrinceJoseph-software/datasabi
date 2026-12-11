@@ -3,6 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
   <title>Dataer: data bundle value checker</title>
   <meta name="description" content="Compare mobile data bundles by what you really pay per GB, per day, and for a month of your own usage. Free, no sign-up, runs in your browser.">
   <meta name="theme-color" content="#0B1B34">
@@ -10,83 +12,207 @@
   <link rel="stylesheet" href="src/styles.css">
 </head>
 <body>
-  <header class="top">
-    <div class="wrap">
-      <h1>Dataer</h1>
-      <p class="tag">Which data bundle is actually the best deal?</p>
+  <a class="skip" href="#results-title">Skip to results</a>
+
+  <header class="appbar">
+    <div class="appbar-inner">
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8"/><path d="M8 22h4v-6H8zm6 0h4V12h-4zm6 0h4V8h-4z"/></svg>
+        <div>
+          <h1 class="brand-name">Dataer</h1>
+          <span class="brand-tag">Data bundle value checker</span>
+        </div>
+      </div>
+      <nav class="appbar-actions" aria-label="Comparison actions">
+        <button id="share" class="btn btn-quiet" type="button" disabled>
+          <svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M8.5 11.5a3.5 3.5 0 0 0 5 0l3-3a3.5 3.5 0 0 0-5-5l-1 1M11.5 8.5a3.5 3.5 0 0 0-5 0l-3 3a3.5 3.5 0 0 0 5 5l1-1"/></svg>
+          <span>Share link</span>
+        </button>
+        <button id="export" class="btn btn-quiet" type="button" disabled>
+          <svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v10m0 0-4-4m4 4 4-4M4 15v2h12v-2"/></svg>
+          <span>Export CSV</span>
+        </button>
+        <button id="help-open" class="btn btn-quiet" type="button" aria-haspopup="dialog">
+          <svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="M7.8 7.8a2.3 2.3 0 1 1 3.1 2.2c-.6.3-.9.8-.9 1.4v.4M10 14.2v.1"/></svg>
+          <span>How it works</span>
+        </button>
+      </nav>
     </div>
   </header>
 
-  <main class="wrap">
-    <section class="card" aria-labelledby="add-title">
-      <h2 id="add-title">1. Add the bundles you're comparing</h2>
-      <p class="hint">Copy them from your network's menu or app. Add as many as you like.</p>
+  <div id="share-banner" class="banner" role="region" aria-label="Shared comparison" hidden>
+    <div class="banner-inner">
+      <p id="share-banner-text"></p>
+      <div class="banner-actions">
+        <button id="share-accept" class="btn btn-primary btn-sm" type="button">Replace my bundles</button>
+        <button id="share-dismiss" class="btn btn-secondary btn-sm" type="button">Keep mine</button>
+      </div>
+    </div>
+  </div>
 
-      <form id="bundle-form" novalidate>
-        <div class="grid">
-          <label class="field span-2">
-            <span>Name <em>(optional)</em></span>
-            <input name="name" type="text" maxlength="40" placeholder="e.g. Monthly 10GB" autocomplete="off">
-          </label>
-          <label class="field">
-            <span>Price (₦)</span>
-            <input name="price" type="number" inputmode="decimal" min="0" step="any" placeholder="3500" required>
-          </label>
-          <div class="field">
-            <span>Data</span>
-            <div class="joined">
-              <input name="size" type="number" inputmode="decimal" min="0" step="any" placeholder="10" required aria-label="Data size">
-              <select name="unit" aria-label="Data unit">
-                <option>GB</option>
-                <option>MB</option>
-              </select>
+  <main class="layout">
+    <aside class="panel-col" aria-label="Inputs">
+      <section class="card" id="form-card" aria-labelledby="add-title">
+        <div class="card-head">
+          <span class="step" aria-hidden="true">1</span>
+          <div>
+            <h2 id="add-title">Add a bundle</h2>
+            <p class="hint">Copy the offers from your network's menu or app.</p>
+          </div>
+        </div>
+
+        <form id="bundle-form" novalidate>
+          <div class="grid">
+            <div class="field span-all">
+              <label for="f-name">Name <span class="opt">(optional)</span></label>
+              <input id="f-name" name="name" type="text" maxlength="40" placeholder="e.g. Monthly 10GB" autocomplete="off" aria-describedby="e-name">
+              <p class="field-error" id="e-name" hidden></p>
+            </div>
+            <div class="field">
+              <label for="f-price">Price (₦)</label>
+              <input id="f-price" name="price" type="number" inputmode="decimal" min="0" step="any" placeholder="3500" required aria-describedby="e-price">
+              <p class="field-error" id="e-price" hidden></p>
+            </div>
+            <div class="field">
+              <label for="f-size">Data</label>
+              <div class="joined">
+                <input id="f-size" name="size" type="number" inputmode="decimal" min="0" step="any" placeholder="10" required aria-describedby="e-size">
+                <select name="unit" aria-label="Data unit">
+                  <option>GB</option>
+                  <option>MB</option>
+                </select>
+              </div>
+              <p class="field-error" id="e-size" hidden></p>
+            </div>
+            <div class="field span-all">
+              <label for="f-days">Valid for (days)</label>
+              <input id="f-days" name="days" type="number" inputmode="numeric" min="1" step="1" placeholder="30" required aria-describedby="e-days">
+              <p class="field-error" id="e-days" hidden></p>
             </div>
           </div>
-          <label class="field">
-            <span>Valid for (days)</span>
-            <input name="days" type="number" inputmode="numeric" min="1" step="1" placeholder="30" required>
-          </label>
-          <div class="field action">
-            <button type="submit" class="btn">Add bundle</button>
+          <div class="form-actions">
+            <button id="submit" type="submit" class="btn btn-primary">Add bundle</button>
+            <button id="cancel-edit" type="button" class="btn btn-secondary" hidden>Cancel</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="card" aria-labelledby="use-title">
+        <div class="card-head">
+          <span class="step" aria-hidden="true">2</span>
+          <div>
+            <h2 id="use-title">Your data use <span class="opt">(optional)</span></h2>
+            <p class="hint">Add it to see what each bundle really costs you, including buying it again when it runs out.</p>
           </div>
         </div>
-        <p id="form-error" class="error" role="alert" hidden></p>
-      </form>
-    </section>
 
-    <section class="card" aria-labelledby="use-title">
-      <h2 id="use-title">2. How much data do you use? <em>(optional)</em></h2>
-      <p class="hint">Add this to see what each bundle would cost you over a month, including buying it again when it runs out.</p>
-      <div class="use-row">
-        <div class="joined">
-          <input id="daily-use" type="number" inputmode="decimal" min="0" step="any" placeholder="e.g. 500" aria-label="Daily data use">
-          <select id="daily-unit" aria-label="Daily use unit">
-            <option>MB</option>
-            <option>GB</option>
-          </select>
+        <div class="field">
+          <label for="daily-use">How much data you use</label>
+          <div class="joined">
+            <input id="daily-use" type="number" inputmode="decimal" min="0" step="any" placeholder="e.g. 500" aria-describedby="use-help e-use">
+            <select id="daily-unit" aria-label="Usage unit">
+              <option value="MB">MB a day</option>
+              <option value="GB">GB a day</option>
+              <option value="GBM">GB a month</option>
+            </select>
+          </div>
+          <p class="field-error" id="e-use" hidden></p>
+          <p class="micro" id="use-help">Not sure? Your phone's settings show data used this month. Enter it as “GB a month”.</p>
         </div>
-        <span class="per">per day</span>
-      </div>
-    </section>
 
-    <section aria-labelledby="results-title">
+        <fieldset class="field period">
+          <legend>Compare over</legend>
+          <div class="segmented" id="period">
+            <label><input type="radio" name="period" value="7"><span>7 days</span></label>
+            <label><input type="radio" name="period" value="14"><span>14 days</span></label>
+            <label><input type="radio" name="period" value="30"><span>30 days</span></label>
+            <label><input type="radio" name="period" value="90"><span>90 days</span></label>
+          </div>
+        </fieldset>
+      </section>
+    </aside>
+
+    <section class="results-col" aria-labelledby="results-title">
       <div class="results-head">
-        <h2 id="results-title">3. Best value first</h2>
-        <button id="clear" class="link" type="button" hidden>Clear all</button>
+        <div>
+          <h2 id="results-title" tabindex="-1">Best value first</h2>
+          <p id="mode-note" class="hint"></p>
+        </div>
+        <button id="clear" class="btn btn-danger-quiet btn-sm" type="button" hidden>Clear all</button>
       </div>
-      <p id="mode-note" class="hint"></p>
-      <ol id="results" class="results"></ol>
+
+      <div id="summary" class="summary" hidden>
+        <div class="tile tile-best">
+          <p class="tile-label">Best choice</p>
+          <p class="tile-value" id="sum-best"></p>
+          <p class="tile-meta" id="sum-best-meta"></p>
+        </div>
+        <div class="tile">
+          <p class="tile-label" id="sum-save-label">You save</p>
+          <p class="tile-value" id="sum-save"></p>
+          <p class="tile-meta" id="sum-save-meta"></p>
+        </div>
+        <div class="tile">
+          <p class="tile-label" id="sum-range-label">Worst option costs</p>
+          <p class="tile-value" id="sum-range"></p>
+          <p class="tile-meta" id="sum-range-meta"></p>
+        </div>
+      </div>
+
+      <figure id="chart-card" class="card chart-card" hidden>
+        <figcaption class="chart-title" id="chart-title"></figcaption>
+        <div id="chart" class="chart" role="img"></div>
+        <div id="tooltip" class="tooltip" role="presentation" hidden></div>
+      </figure>
+
+      <ol id="results" class="results" aria-label="Ranked bundles"></ol>
+
       <div id="empty" class="empty">
-        <p>No bundles yet. Add two or more above to compare them.</p>
-        <button id="example" class="link" type="button">Try it with example numbers</button>
+        <svg class="empty-art" viewBox="0 0 120 80" aria-hidden="true"><rect x="10" y="44" width="18" height="26" rx="4"/><rect x="38" y="30" width="18" height="40" rx="4"/><rect x="66" y="16" width="18" height="54" rx="4"/><rect x="94" y="36" width="18" height="34" rx="4"/></svg>
+        <h3>No bundles yet</h3>
+        <p>Add two or more bundles to see which one gives you the most for your money.</p>
+        <button id="example" class="btn btn-secondary" type="button">Try it with example numbers</button>
       </div>
     </section>
   </main>
 
-  <footer class="wrap foot">
+  <footer class="foot">
     <p>Runs entirely in your browser. No sign-up, no tracking. Your bundles are saved only on this device.</p>
-    <p>Built for <a href="https://www.linkedin.com/in/nyobah-joseph-prince-462716311">#ByteDrop</a> · <a href="https://github.com/PrinceJoseph-software/Dataer">Source on GitHub</a></p>
+    <p>Built for <a href="https://www.linkedin.com/in/nyobah-joseph-prince-462716311" rel="noopener noreferrer">#ByteDrop</a> · <a href="https://github.com/PrinceJoseph-software/Dataer" rel="noopener noreferrer">Source on GitHub</a></p>
   </footer>
+
+  <div id="live" class="sr-only" aria-live="polite"></div>
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+
+  <dialog id="help" class="dialog" aria-labelledby="help-title">
+    <div class="dialog-head">
+      <h2 id="help-title">How Dataer works</h2>
+      <button class="icon-btn" type="button" data-close aria-label="Close">
+        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg>
+      </button>
+    </div>
+    <div class="dialog-body">
+      <h3>Without your data use</h3>
+      <p>Bundles are ranked by <strong>price per GB</strong> (price ÷ data). 1 GB = 1,024 MB.</p>
+      <h3>With your data use</h3>
+      <p>Dataer works out what each bundle costs over the period you choose:</p>
+      <ol>
+        <li>One purchase ends when the validity runs out <em>or</em> the data runs out, whichever comes first.</li>
+        <li>If it ends before the period does, you buy it again. Cost = number of purchases × price.</li>
+        <li>If one purchase lasts longer than the period (say a 90-day bundle compared over 30 days), only the share you use in the period is counted, so long bundles are compared fairly.</li>
+        <li>When the validity ends first, the leftover data expires. Dataer shows how much.</li>
+      </ol>
+      <p>Bundles are ranked by that cost, cheapest first. Ties go to the lower price per GB.</p>
+      <h3>Assumptions</h3>
+      <ul>
+        <li>You use roughly the same amount of data every day.</li>
+        <li>You buy the same bundle again as soon as it runs out.</li>
+        <li>Night-time, app-only, bonus and rollover data are not modelled. Enter only data you can use freely.</li>
+      </ul>
+      <h3>Your privacy</h3>
+      <p>Nothing is sent to a server. Bundles are saved in this browser only. A share link carries the comparison inside the link itself.</p>
+    </div>
+  </dialog>
 
   <script type="module" src="src/app.js"></script>
 </body>
